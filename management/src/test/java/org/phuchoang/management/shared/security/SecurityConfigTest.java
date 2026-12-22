@@ -8,13 +8,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.phuchoang.management.shared.TestDatasource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Smoke coverage for PM-006 (04-sprint-backlog.md): an unauthenticated request to a protected
@@ -26,8 +32,16 @@ import org.springframework.test.web.servlet.MvcResult;
  * exist (PM-010).
  */
 @SpringBootTest
+@Testcontainers
 @AutoConfigureMockMvc
 class SecurityConfigTest {
+
+  @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
+
+  @DynamicPropertySource
+  static void datasourceProperties(DynamicPropertyRegistry registry) {
+    TestDatasource.bind(registry, MYSQL);
+  }
 
   @Autowired private MockMvc mockMvc;
 
