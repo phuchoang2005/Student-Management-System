@@ -42,7 +42,7 @@ function toSeconds(durationStr) {
  *
  * Honors __ENV.BM_ONLY (comma-separated BM-* ids, e.g. "BM_STU_002,BM_STU_004") to restrict which
  * entries actually run -- this is how the P0-only subset at S3 is expressed
- * (02-benchmark-plan.md §3 step 6) without a separate Makefile target or scenario file.
+ * (02-benchmark-plan.md §3 step 6) without a separate Task command or scenario file.
  */
 export function buildOptions(warmupExec, entries) {
   const only = (__ENV.BM_ONLY || '')

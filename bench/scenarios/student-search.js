@@ -4,7 +4,7 @@
 // BM-STU-001 no-filter/page-1 floor and the BM-STU-005 by-code control. Role: REGISTRAR.
 //
 // Run: k6 run --env BASE_URL=... --env SCALE=S2 bench/scenarios/student-search.js
-// (normally invoked via `make bench SCENARIO=student-search SCALE=S2` -- see PM-032.)
+// (normally invoked via `task bench:run SCENARIO=student-search SCALE=S2` -- see PM-032.)
 
 import http from 'k6/http';
 import { check } from 'k6';

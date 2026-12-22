@@ -4,6 +4,7 @@ includes:
   backend: {taskfile: ./apps/backend/Taskfile.yml, dir: ./apps/backend}
   frontend: {taskfile: ./apps/frontend/Taskfile.yml, dir: ./apps/frontend}
   infra: {taskfile: ./infra/Taskfile.yml, dir: ./infra}
+  bench: {taskfile: ./bench/Taskfile.yml, dir: ./bench}
 
 tasks:
   default:
@@ -26,7 +27,7 @@ tasks:
 
   setup:
     desc: Initialize the local environment and install npm packages
-    deps: [infra:env, frontend:install]
+    deps: [infra:env, frontend:install, bench:install]
 
   dev:
     desc: Start MySQL and run the API and UI together

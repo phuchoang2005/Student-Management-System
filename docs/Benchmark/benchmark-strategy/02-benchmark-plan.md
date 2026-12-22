@@ -10,7 +10,7 @@ This is documentation only — no harness code is included here. The layout in �
 
 ## 1. Harness Layout
 
-A new top-level `bench/` directory, a sibling of `management/`, `management-frontend/`, `docs/`, and `util/` — deliberately outside `management/src/`, for the reasons in `01-benchmark-strategy.md` §6.1.
+A new top-level `bench/` directory, a sibling of `apps/`, `docs/`, and `infra/` — deliberately outside `apps/backend/src/`, for the reasons in `01-benchmark-strategy.md` §6.1.
 
 ```
 bench/
@@ -29,7 +29,7 @@ bench/
 ├── seed/
 │   ├── generate.<ext>         deterministic dataset generator (04 §4)
 │   └── scales.<ext>           S1–S4 row counts and distribution parameters (04 §1–2)
-└── jmh/                       or management/src/test/java/.../benchmark/ — see §1.2
+└── jmh/                       or apps/backend/src/test/java/.../benchmark/ — see §1.2
 ```
 
 ### 1.1 `lib/session.js` is the one piece that is not optional
@@ -46,24 +46,24 @@ Log in as the role the scenario actually needs. The RBAC allow-list in `Security
 
 Two options, and the choice has a real consequence:
 
-- **`management/src/test/java/.../benchmark/`** — simplest, no new module, and JMH is already test-scope. But it puts benchmark classes inside the tree that ArchUnit and `ApplicationModules.verify()` police. The naming rules (`@Service` → `*Service` in `application/`, records in `internal/` → `*Row`) are class-shape rules that a `*Benchmark` class in its own package should not trip, but this must be **verified by running `./mvnw test` after adding the first one**, not assumed.
+- **`apps/backend/src/test/java/.../benchmark/`** — simplest, no new module, and JMH is already test-scope. But it puts benchmark classes inside the tree that ArchUnit and `ApplicationModules.verify()` police. The naming rules (`@Service` → `*Service` in `application/`, records in `internal/` → `*Row`) are class-shape rules that a `*Benchmark` class in its own package should not trip, but this must be **verified by running `./mvnw test` after adding the first one**, not assumed.
 - **`bench/jmh/` as a separate minimal Maven project** — completely isolated, at the cost of depending on `management` as an artifact and therefore needing it installed locally first.
 
-Start with the first and fall back to the second if the architecture tests object. Note also the annotation-processor caveat in `01-benchmark-strategy.md` §8: `management/pom.xml` configures an explicit `annotationProcessorPaths` list, and JMH's generator must be added *to that list* or no benchmark classes are generated at all.
+Start with the first and fall back to the second if the architecture tests object. Note also the annotation-processor caveat in `01-benchmark-strategy.md` §8: `apps/backend/pom.xml` configures an explicit `annotationProcessorPaths` list, and JMH's generator must be added *to that list* or no benchmark classes are generated at all.
 
-### 1.3 Makefile targets
+### 1.3 Benchmark tasks
 
-Following the existing `docs` block in the root `Makefile`, which already establishes the pattern of a documented target group with a `help` line each:
+Use the `bench` namespace from the repository root.
 
 | Target | Does |
 | --- | --- |
-| `make bench-seed SCALE=S2` | Drops, re-migrates, and regenerates the dataset at the named scale with the recorded seed |
-| `make bench SCENARIO=... SCALE=S2` | Runs one k6 scenario against the running API, writing raw output under `bench/out/` |
-| `make bench-all SCALE=S2` | The full sequence in §3, in order |
-| `make bench-report` | Renders the raw k6 output into the run-record template (`05-baseline-and-reporting.md` §3) |
-| `make bench-jmh` | Runs the JMH suite |
+| `task bench:seed SCALE=S2` | Drops, re-migrates, and regenerates the dataset at the named scale with the recorded seed |
+| `task bench:run SCENARIO=... SCALE=S2` | Runs one k6 scenario against the running API, writing raw output under `bench/out/` |
+| `task bench:all SCALE=S2` | The full sequence in §3, in order |
+| `task bench:report` | Renders the raw k6 output into the run-record template (`05-baseline-and-reporting.md` §3) |
+| `task bench:jmh` | Runs the JMH suite |
 
-`make bench` must **not** depend on `make up` implicitly. The database has to be at a known scale and a known configuration before a run starts, and a target that quietly starts a container with whatever data was last in it is how two incomparable runs get compared.
+`task bench:run` must **not** depend on `task infra:up` implicitly. The database has to be at a known scale and a known configuration before a run starts, and a target that quietly starts a container with whatever data was last in it is how two incomparable runs get compared.
 
 ---
 
@@ -85,7 +85,7 @@ The protocol is what makes two runs comparable. Skipping the warm-up produces nu
 
 ### 2.2 Repetition
 
-**One repetition per scenario per scale.** The original three-repetition/median design existed to protect against a single unlucky repetition (a background process waking up mid-run); dropping to one repetition removes that protection, and there is no median or p95-spread check left to catch a noisy run automatically. The mitigation is procedural, not statistical: keep the host quiet during the run (§7.2 still applies in full), and treat any single scenario's number that looks implausible against its neighbors as a signal to re-run that one scenario by hand — `make bench SCENARIO=<file> SCALE=<scale>` — rather than trusting it silently. A run record can still be superseded the same way §1.1 of `05-baseline-and-reporting.md` always allowed; it is just now the *only* noise safeguard rather than one of two.
+**One repetition per scenario per scale.** The original three-repetition/median design existed to protect against a single unlucky repetition (a background process waking up mid-run); dropping to one repetition removes that protection, and there is no median or p95-spread check left to catch a noisy run automatically. The mitigation is procedural, not statistical: keep the host quiet during the run (§7.2 still applies in full), and treat any single scenario's number that looks implausible against its neighbors as a signal to re-run that one scenario by hand — `task bench:run SCENARIO=<file> SCALE=<scale>` — rather than trusting it silently. A run record can still be superseded the same way §1.1 of `05-baseline-and-reporting.md` always allowed; it is just now the *only* noise safeguard rather than one of two.
 
 ### 2.3 Isolation rules
 

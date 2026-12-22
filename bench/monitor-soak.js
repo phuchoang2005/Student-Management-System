@@ -4,7 +4,7 @@
 // heap-bytes-per-active-session isn't something a single k6 --summary-export captures: it needs
 // periodic sampling of actuator's jvm.memory.used correlated with the live session count, over the
 // whole 30-minute soak. Run this alongside `k6 run bench/scenarios/mixed-soak.js` (bench-mixed-soak
-// backgrounds this file around the k6 run -- see Makefile).
+// backgrounds this file around the k6 run -- see run.sh).
 //
 // Uses Node's native fetch (18+), not bench/lib/ -- this is a plain Node script, no k6 runtime
 // here. fetch() has no cookie jar of its own (unlike a browser or k6's per-VU jar), so the

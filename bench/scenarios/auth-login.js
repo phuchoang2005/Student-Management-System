@@ -6,8 +6,8 @@
 // the deliverable is the knee of the curve, not a single percentile. **This whole file's ramp
 // entries must run alone** -- nothing else on the host, nothing else in the same k6 invocation --
 // since the point is finding where login concurrency itself saturates, and anything sharing the
-// run measures contention instead. `make bench-auth-ramp` pins that via BM_ONLY; a plain
-// `make bench SCENARIO=auth-login` runs everything in this file (ramp + BM-IDN-002 + BM-IDN-003)
+// run measures contention instead. `task bench:auth-ramp` pins that via BM_ONLY; a plain
+// `task bench:run SCENARIO=auth-login` runs everything in this file (ramp + BM-IDN-002 + BM-IDN-003)
 // for convenience, which is fine for a dev smoke test but not for a number anyone should trust.
 //
 // The ramp entries and BM-IDN-002 call POST /auth/login directly, every iteration -- the one

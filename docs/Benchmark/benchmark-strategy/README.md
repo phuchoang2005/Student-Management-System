@@ -2,9 +2,7 @@
 
 Performance strategy, scenario catalog, workload datasets, and reporting protocol for the Student Management System. Unlike every other doc set in this repository, this one was written **after implementation** — and that ordering is the point. The hazards it targets are not risks a designer anticipated; they are properties of code that now exists, each citable by file and line.
 
-This is documentation only — **no benchmark code is included here.** The six documents below specify a harness (k6 scenarios under a `bench/` directory, a deterministic dataset generator, `make bench` targets) — and the observability stack that makes its numbers attributable — precisely enough to build, on the same basis that [`Testing/`](../../Testing/) specified a test suite before one existed and [`PM-docs/`](../../PM-docs/) specified an implementation plan before there was an implementation.
-
-Every document under `docs/` compiles to a styled HTML page via `make docs` (`util/md-to-html.js`). The HTML is generated and gitignored — the Markdown here is the source.
+This is documentation only — **no benchmark code is included here.** The six documents below specify a harness (k6 scenarios under a `bench/` directory, a deterministic dataset generator, `task bench:run` targets) — and the observability stack that makes its numbers attributable — precisely enough to build, on the same basis that [`Testing/`](../../Testing/) specified a test suite before one existed and [`PM-docs/`](../../PM-docs/) specified an implementation plan before there was an implementation.
 
 ---
 
@@ -27,7 +25,7 @@ This set introduces no new business rules, use cases, endpoints, or test cases. 
 
 | Source | What it contributes here |
 | --- | --- |
-| `management/src/main/java/**` | **The primary source.** The hazard register (`01` §3) cites implemented code by file and line; nothing in it is inferred from the specification. |
+| `apps/backend/src/main/java/**` | **The primary source.** The hazard register (`01` §3) cites implemented code by file and line; nothing in it is inferred from the specification. |
 | [Testing/01-test-strategy.md](../../Testing/01-test-strategy.md) | §1.3's exclusion of load testing, which `01` §2.1 reverses under a stated rationale; also §5's entry/exit shape, §6's P0/P1/P2 prioritization, and §7's defect scheme, all reused here |
 | [Testing/04-test-data-preparation.md](../../Testing/04-test-data-preparation.md) | §5.4 deferred bulk data generation and §7 fixed the synthetic-data/PII rule — `04` extends the first and inherits the second unchanged |
 | [SA-docs/01-system-overview.md](../../SA-docs/01-system-overview.md) | §5's deployment characteristics: one process, one connection pool, in-memory sessions — which fix what is worth measuring (H7) and what is out of scope (clustered load) |

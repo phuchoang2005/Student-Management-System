@@ -8,7 +8,7 @@ import path from 'node:path';
 import { SLO_CLASSES, MAX_ERROR_RATE } from './slo.js';
 
 // Summary-export files are named `<scenarioFile>-<scale>-<timestamp>.json` (see the `bench`
-// Makefile target) -- lexicographic sort on that timestamp suffix is also chronological.
+// Task command) -- lexicographic sort on that timestamp suffix is also chronological.
 //
 // A plain prefix match on `<scenarioFile>-<scale>-` also matches `bench-xc-003`'s
 // `enrollment-list-S2-vu5-<timestamp>.json`-shaped siblings (BM_ONLY-pinned, single-scenario
@@ -39,7 +39,7 @@ export function median(numbers) {
 // k6's --summary-export JSON keys every metric (including tag-filtered submetrics) directly under
 // `metrics` -- each entry's stats are flat fields on the metric object itself, not nested under a
 // `.values` key (confirmed against a real export while validating PM-033; the k6 docs' example
-// layout is easy to misread as nested). --summary-trend-stats (set by the `bench` Makefile target)
+// layout is easy to misread as nested). --summary-trend-stats (set by the `bench` Task command)
 // guarantees med/p(95)/p(99) are present on trend metrics like http_req_duration regardless of
 // whether a threshold happens to reference that percentile.
 //

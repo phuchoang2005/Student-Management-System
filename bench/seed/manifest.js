@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // bench/seed/manifest.js — runtime sample data for the PM-033 k6 scenarios, queried directly from
-// an already-seeded database. Run right after bench/seed/generate.js (make bench-seed does this
+// an already-seeded database. Run right after bench/seed/generate.js (task bench:seed does this
 // automatically).
 //
 // Deliberately a *separate* script, not an addition to generate.js: generate.js (PM-031) is done

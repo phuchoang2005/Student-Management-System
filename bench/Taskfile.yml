@@ -1,0 +1,133 @@
+version: '3'
+tasks:
+  install:
+    desc: Install benchmark dependencies
+    cmds: [npm ci]
+
+  dependencies:
+    internal: true
+    status: [test -d node_modules]
+    cmds:
+      - task: install
+
+  execute:
+    internal: true
+    dotenv: ['{{.ROOT_DIR}}/.env']
+    env:
+      INPUT_SCALE: '{{.SCALE | default ""}}'
+      INPUT_SCENARIO: '{{.SCENARIO | default ""}}'
+      INPUT_SEED: '{{.SEED | default ""}}'
+      INPUT_VUS: '{{.VUS | default ""}}'
+      INPUT_DURATION: '{{.DURATION | default ""}}'
+      INPUT_WARMUP_DURATION: '{{.WARMUP_DURATION | default ""}}'
+      INPUT_COOLDOWN_DURATION: '{{.COOLDOWN_DURATION | default ""}}'
+      INPUT_BENCH_BASE_URL: '{{.BENCH_BASE_URL | default ""}}'
+      INPUT_BM_ONLY: '{{.BM_ONLY | default ""}}'
+      INPUT_BASELINE: '{{.BASELINE | default ""}}'
+      INPUT_REPS: '{{.REPS | default ""}}'
+      INPUT_JMH_REGEX: '{{.JMH_REGEX | default ""}}'
+      INPUT_SOAK_DURATION: '{{.SOAK_DURATION | default ""}}'
+      INPUT_IP_SUITE_SCALE: '{{.IP_SUITE_SCALE | default ""}}'
+      INPUT_BLAST_RADIUS_CONTROL: '{{.BLAST_RADIUS_CONTROL | default ""}}'
+      INPUT_PROMETHEUS_RW: '{{.PROMETHEUS_RW | default ""}}'
+      INPUT_K6_PROMETHEUS_RW_SERVER_URL: '{{.K6_PROMETHEUS_RW_SERVER_URL | default ""}}'
+      INPUT_K6_PROMETHEUS_RW_TREND_STATS: '{{.K6_PROMETHEUS_RW_TREND_STATS | default ""}}'
+    cmds:
+      - bash run.sh {{.ACTION | shellQuote}}
+
+  seed:
+    desc: Replace the dataset and generate the manifest
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: seed}
+
+  run:
+    desc: Run one k6 scenario with SCENARIO=name
+    requires: {vars: [SCENARIO]}
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: run}
+
+  all:
+    desc: Run the read catalog sequentially
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: all}
+
+  report:
+    desc: Report the median of REPS runs
+    cmds:
+      - task: execute
+        vars: {ACTION: report}
+
+  jmh:
+    desc: Run Java microbenchmarks
+    cmds:
+      - task: execute
+        vars: {ACTION: jmh}
+
+  ci-smoke:
+    desc: Run smoke thresholds
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: ci-smoke}
+
+  auth-ramp:
+    desc: Run the isolated login ramp
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: auth-ramp}
+
+  cascade-delete:
+    desc: Delete records and wait for event drain (destructive)
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: cascade-delete}
+
+  xc-003:
+    desc: Sweep connection pool concurrency
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: xc-003}
+
+  scale-sweep:
+    desc: Classify growth from existing exports
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: scale-sweep}
+
+  mixed-soak:
+    desc: Run the mixed-role soak with monitoring
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: mixed-soak}
+
+  full-catalog:
+    desc: Reseed and measure S1 through S3
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: full-catalog}
+
+  auth-blast-radius:
+    desc: Measure control latency during a login ramp
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: auth-blast-radius}
+
+  ip-suite:
+    desc: Run the roadmap sequence ending with cascade delete (destructive)
+    deps: [dependencies]
+    cmds:
+      - task: execute
+        vars: {ACTION: ip-suite}

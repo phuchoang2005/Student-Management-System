@@ -1,13 +1,13 @@
 # bench/
 
 The k6 load-test harness and deterministic dataset generator for the benchmark suite specified in
-[`docs/benchmark-strategy/`](../docs/benchmark-strategy/). A new top-level directory, sibling of
-`management/`, `management-frontend/`, `docs/`, and `util/` — deliberately outside
-`management/src/`.
+[`docs/Benchmark/benchmark-strategy/`](../docs/Benchmark/benchmark-strategy/). A new top-level directory, sibling of
+`apps/`, `docs/`, and `infra/` — deliberately outside
+`apps/backend/src/`.
 
-## Why this lives outside `management/`
+## Why this lives outside `apps/backend/`
 
-`management/src/` is governed by ArchUnit layering rules, Spring Modulith boundary verification,
+`apps/backend/src/` is governed by ArchUnit layering rules, Spring Modulith boundary verification,
 and naming conventions enforced at build time (`CLAUDE.md`). A JavaScript harness in `bench/`
 cannot violate any of them, cannot slow `./mvnw verify`, and cannot accidentally become a
 dependency of the application (`01-benchmark-strategy.md` §6.1). k6 was chosen over Gatling/JMeter
@@ -56,16 +56,20 @@ built-ins (plus `mysql2` for `cascade-drain.js`, via `seed/db.js`), no new depen
 ## Prerequisites
 
 - [k6](https://k6.io/) installed (`brew install k6`).
-- Node.js 18+ (for the dataset generator only).
-- A MySQL instance with the schema fully Flyway-migrated (`make -C management up` + `./mvnw spring-boot:run`
+- Node.js 24 (for the dataset generator only).
+- A MySQL instance with the schema fully Flyway-migrated (`task infra:up` + `task backend:dev`
   once, or any equivalent — the generator never runs DDL and never adds a benchmark-only
   migration).
 - The API running with `-Dspring-boot.run.profiles=benchmark` (see
-  `management/src/main/resources/application-benchmark.properties`) so `/actuator/health` and
+  `apps/backend/src/main/resources/application-benchmark.properties`) so `/actuator/health` and
   `/actuator/prometheus` are reachable and demo accounts are off, per
   `04-workload-data-preparation.md` §4.3.
 
+From the repository root, run `task setup` and then `SPRING_PROFILES_ACTIVE=benchmark task backend:dev` against a dedicated benchmark database. Run `task infra:up-bench` after [configuring observability](observability/README.md), or pass `PROMETHEUS_RW=0` to skip remote writes.
+
 ## Seeding a dataset
+
+**`task bench:seed SCALE=S1 SEED=my-seed-value` replaces existing data** and regenerates the manifest. The full catalog and IP suite also replace data. To seed without forcing a reset, use the underlying generator:
 
 ```sh
 cd bench
@@ -75,7 +79,7 @@ npm run seed -- --scale=S1 --seed=my-seed-value
 ```
 
 Scales: `S1` (demo, 50 students), `S2` (institution, 5,000 — **the scale the SLOs are written
-for**), `S3` (stress, 50,000). See `docs/benchmark-strategy/04-workload-data-preparation.md` §1 for
+for**), `S3` (stress, 50,000). See `docs/Benchmark/benchmark-strategy/04-workload-data-preparation.md` §1 for
 the full row-count table and why the distributions matter more than the volume.
 
 The generator prints the RNG seed and per-table row counts on completion — record the seed if the
@@ -146,22 +150,22 @@ Configure a run with env vars, e.g.:
 
 ```sh
 k6 run --env BASE_URL=http://localhost:8080 --env SCALE=S2 bench/scenarios/student-search.js
-# normally: make -C bench bench SCENARIO=student-search SCALE=S2
+# normally: task bench:run SCENARIO=student-search SCALE=S2
 ```
 
 ## Sprint 8 (PM-035/036): write, auth, and cross-cutting scenarios
 
-Beyond `make -C bench bench SCENARIO=<name>` (works for `writes`, `enrollment-batch`, and, for a
-quick dev smoke test, `auth-login` too), five scenarios need their own Makefile targets because
+Beyond `task bench:run SCENARIO=<name>` (works for `writes`, `enrollment-batch`, and, for a
+quick dev smoke test, `auth-login` too), five scenarios need their own Task commands because
 they mutate data, must run isolated, or need a companion process k6 itself can't be:
 
-| Target | Covers | Why it's not a plain `make -C bench bench` |
+| Target | Covers | Why it's not a plain `task bench:run` |
 | --- | --- | --- |
-| `make -C bench bench-auth-ramp SCALE=..` | BM-IDN-001 | Must run alone — pins `BM_ONLY` to just the 5 ramp stages |
-| `make -C bench bench-cascade-delete SCALE=..` | BM-XC-001 | Destructive; waits for `seed/cascade-drain.js` to confirm the async cascade drained before returning |
-| `make -C bench bench-xc-003 SCALE=..` | BM-XC-003 | Loops `enrollment-list.js`'s `BM_ENR_002` at VUS=5,10,20,40 — 4 runs, not 1 |
-| `make -C bench bench-scale-sweep` | BM-XC-004 | No k6 run at all — classifies existing `bench/out/` exports |
-| `make -C bench bench-mixed-soak SCALE=.. [SOAK_DURATION=30m]` | BM-XC-002 + BM-IDN-004 | Backgrounds `monitor-soak.js` around the k6 run for the H7 heap-bytes-per-session sample |
+| `task bench:auth-ramp SCALE=..` | BM-IDN-001 | Must run alone — pins `BM_ONLY` to just the 5 ramp stages |
+| `task bench:cascade-delete SCALE=..` | BM-XC-001 | Destructive; waits for `seed/cascade-drain.js` to confirm the async cascade drained before returning |
+| `task bench:xc-003 SCALE=..` | BM-XC-003 | Loops `enrollment-list.js`'s `BM_ENR_002` at VUS=5,10,20,40 — 4 runs, not 1 |
+| `task bench:scale-sweep` | BM-XC-004 | No k6 run at all — classifies existing `bench/out/` exports |
+| `task bench:mixed-soak SCALE=.. [SOAK_DURATION=30m]` | BM-XC-002 + BM-IDN-004 | Backgrounds `monitor-soak.js` around the k6 run for the H7 heap-bytes-per-session sample |
 
 None of `writes`, `enrollment-batch`, `auth-login`, `cascade-delete`, or `mixed-soak` are in
 `bench-all`'s `BENCH_SCENARIO_FILES` — that loop stays read-only-only, deliberately.

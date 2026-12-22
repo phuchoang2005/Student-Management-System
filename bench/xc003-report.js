@@ -3,7 +3,7 @@
 //
 // BM-XC-003 needs no new scenario file -- it's bench/scenarios/enrollment-list.js's existing
 // BM-ENR-002 (the H2 headline) run at VU counts spanning the default Hikari pool of 10: 5, 10, 20,
-// 40 (`make bench-xc-003` loops those via BM_ONLY=BM_ENR_002, naming each export
+// 40 (`task bench:xc-003` loops those via BM_ONLY=BM_ENR_002, naming each export
 // enrollment-list-<scale>-vu<N>-<timestamp>.json so the four runs don't conflate under
 // bench/report.js's plain <file>-<scale>-<timestamp> convention). report.js's model is one row per
 // (BM-id, scale); this is one row per (BM-id, VUS) at a single scale instead, which is why it's a

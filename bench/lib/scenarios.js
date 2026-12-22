@@ -55,7 +55,7 @@ export const SCENARIOS = {
 
   // BM-IDN-001, PM-035: the login ramp, held at each step -- five distinct k6 scenario keys so
   // report.js and a result record can show the curve, not just its last point. Runs alone
-  // (`make bench-auth-ramp`) -- see Makefile.
+  // (`task bench:auth-ramp`) -- see run.sh.
   BM_IDN_001_VU01: { sloClass: 'LOGIN', hazard: 'H5 (ramp step 1/5)', vus: 1 },
   BM_IDN_001_VU10: { sloClass: 'LOGIN', hazard: 'H5 (ramp step 2/5)', vus: 10 },
   BM_IDN_001_VU25: { sloClass: 'LOGIN', hazard: 'H5 (ramp step 3/5)', vus: 25 },
