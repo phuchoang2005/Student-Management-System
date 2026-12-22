@@ -25,7 +25,7 @@ help:
 	@echo "make bench SCENARIO=<name> SCALE=S1|S2|S3 - run one k6 scenario (scenarios/<name>.js), raw output to out/"
 	@echo "make bench-all SCALE=S1|S2|S3 [BM_ONLY=..] - run every PM-033 scenario file in sequence"
 	@echo "make bench-report SCALE=S1|S2|S3 [REPS=3] [BASELINE=../docs/Benchmark/result/<file>.md] - render the median of the last REPS runs into the run-record Results table, with a Δp95-vs-baseline regression verdict per scenario if BASELINE is given"
-	@echo "make bench-jmh [JMH_REGEX=..] - run the JMH microbenchmark suite (BM-JMH-001..004), result to ../management/target/jmh-result.json"
+	@echo "make bench-jmh [JMH_REGEX=..] - run the JMH microbenchmark suite (BM-JMH-001..004), result to ../apps/backend/target/jmh-result.json"
 	@echo "make bench-ci-smoke SCALE=S1 - BM-STU-002+BM-ENR-002 with loose thresholds; what .github/workflows/benchmark-smoke.yml runs"
 	@echo "make bench-auth-ramp SCALE=S1|S2|S3 - BM-IDN-001's login ramp, isolated (BM_ONLY-pinned) per its 'runs alone' requirement"
 	@echo "make bench-cascade-delete SCALE=S2|S3 - BM-XC-001 bulk-delete burst + event_publication drain wait; destructive, restore after"
@@ -129,10 +129,10 @@ bench-ci-smoke: bench-node-modules
 # justify a code change on its own (01-benchmark-strategy.md §5.1) -- it can only support a change
 # whose effect is also visible in a k6 BM-* scenario.
 bench-jmh:
-	cd ../management && ./mvnw --batch-mode --no-transfer-progress test-compile
-	cd ../management && ./mvnw --batch-mode --no-transfer-progress dependency:build-classpath \
+	cd ../apps/backend && ./mvnw --batch-mode --no-transfer-progress test-compile
+	cd ../apps/backend && ./mvnw --batch-mode --no-transfer-progress dependency:build-classpath \
 		-Dmdep.outputFile=target/jmh-classpath.txt -DincludeScope=test
-	cd ../management && java -cp "target/classes:target/test-classes:$$(cat target/jmh-classpath.txt)" \
+	cd ../apps/backend && java -cp "target/classes:target/test-classes:$$(cat target/jmh-classpath.txt)" \
 		org.openjdk.jmh.Main -rf json -rff target/jmh-result.json $(JMH_REGEX)
 	@echo "Result: management/target/jmh-result.json."
 

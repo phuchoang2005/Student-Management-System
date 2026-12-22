@@ -34,10 +34,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: management/pom.xml
+          cache-dependency-path: apps/backend/pom.xml
 
       - name: mvn verify
-        working-directory: management
+        working-directory: apps/backend
         run: ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Upload JaCoCo coverage report
@@ -45,4 +45,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: management/target/site/jacoco/
+          path: apps/backend/target/site/jacoco/
