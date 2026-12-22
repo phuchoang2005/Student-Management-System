@@ -43,4 +43,4 @@ and a rail-based app shell that responds down to phone width. The screenshots in
 
 - [`docs/UI-UX/02-Japanese-Zen-Design.md`](../docs/UI-UX/02-Japanese-Zen-Design.md) — the design system this implements.
 - [`docs/UI-UX/01-frontend-strategy.md`](../docs/UI-UX/01-frontend-strategy.md) — the frontend strategy this pass updated.
-- `management-frontend/src/components/AppShell.tsx` — the shell rewrite, with the reasoning in its doc comment.
+- `apps/frontend/src/components/AppShell.tsx` — the shell rewrite, with the reasoning in its doc comment.

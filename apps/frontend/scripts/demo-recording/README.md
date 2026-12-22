@@ -17,7 +17,7 @@ Started"), with the frontend reachable at `http://localhost:3001` (the config's 
 
 ```sh
 npm run demo:record                        # runs the walkthrough, writes test-results/**/video.webm
-node scripts/demo-recording/collect-video.mjs   # copies it to ../assests/demo-videos/full-demo.webm
+node scripts/demo-recording/collect-video.mjs   # copies it to ../../assests/demo-videos/full-demo.webm
 ```
 
 Each re-record overwrites `assests/demo-videos/full-demo.webm` as a new binary blob — there's no

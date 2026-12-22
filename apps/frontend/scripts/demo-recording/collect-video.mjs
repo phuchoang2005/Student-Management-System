@@ -32,7 +32,7 @@ if (!video) {
   process.exit(1);
 }
 
-const outDir = join(frontendDir, '..', 'assests', 'demo-videos');
+const outDir = join(frontendDir, '..', '..', 'assests', 'demo-videos');
 mkdirSync(outDir, { recursive: true });
 const dest = join(outDir, 'full-demo.webm');
 copyFileSync(video, dest);

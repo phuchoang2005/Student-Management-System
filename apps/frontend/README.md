@@ -1,29 +1,30 @@
 # Management Frontend
 
-Demo UI for the [Student Management System](../management/). Next.js 16 (App Router) · TypeScript ·
+Demo UI for the [Student Management System](../backend/). Next.js 16 (App Router) · TypeScript ·
 React 19 · Chakra UI v3.
 
 Its purpose is to make the finished backend demonstrable: sit down, log in as each of the five roles
 in turn, and walk the use cases end to end in a browser. See
-[`docs/UI-UX/01-frontend-strategy.md`](../docs/UI-UX/01-frontend-strategy.md) for the full strategy
+[`docs/UI-UX/01-frontend-strategy.md`](../../docs/UI-UX/01-frontend-strategy.md) for the full strategy
 — stack rationale, screen map, error handling, and the demo script.
 
 ## Running it
 
+From the repository root run
+
 ```bash
-make -C management up                      # MySQL, from the repo root
-cd management && ./mvnw spring-boot:run    # :8080, seeds the 4 staff demo accounts
-cd management-frontend && npm install && npm run dev   # :3000
+task setup
+task dev
 ```
 
-Then open <http://localhost:3000>. The login page lists the seeded demo accounts live.
+Then open <http://localhost:3001>. The login page lists the seeded demo accounts live.
 
 `BACKEND_ORIGIN` overrides the proxy target if the API is not on `localhost:8080`.
 
 ## Two constraints that shape the whole app
 
 **Same-origin or nothing.** Auth is a `JSESSIONID` session cookie and `SecurityConfig` registers no
-CORS configuration at all. A browser on `:3000` calling `:8080` directly would have its preflight
+CORS configuration at all. A browser on `:3001` calling `:8080` directly would have its preflight
 rejected and its cookie dropped, so `next.config.ts` rewrites `/api/*` and `/logout` to the backend
 and every request stays same-origin. Adding CORS to the backend for a demo's sake was the rejected
 alternative.
@@ -84,7 +85,7 @@ npm run build       # production build
 ```
 
 There are no automated frontend tests: the backend carries the test burden
-([`docs/Testing/`](../docs/Testing/)), and duplicating it here buys nothing for a demo. The
+([`docs/Testing/`](../../docs/Testing/)), and duplicating it here buys nothing for a demo. The
 verification checklist in the frontend strategy doc is the manual counterpart.
 
 `npm run lint` is currently dead — `next lint` was removed in Next.js 16 and this project has no
@@ -92,7 +93,7 @@ ESLint config or dependency. `npm run typecheck` and `npm run build` are the rea
 
 ## Design system
 
-The UI implements [`docs/UI-UX/02-Japanese-Zen-Design.md`](../docs/UI-UX/02-Japanese-Zen-Design.md)
+The UI implements [`docs/UI-UX/02-Japanese-Zen-Design.md`](../../docs/UI-UX/02-Japanese-Zen-Design.md)
 through Chakra tokens and recipes in `src/theme/system.ts` — there is still no stylesheet of our
 own. Geist (self-hosted via the `geist` package), Lucide for icons, and Framer Motion for the small
 amount of motion §8 permits. `docs/UI-UX/01-frontend-strategy.md` §7.6 explains the four

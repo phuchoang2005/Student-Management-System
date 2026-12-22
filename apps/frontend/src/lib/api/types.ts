@@ -1,6 +1,6 @@
 /**
  * The response shapes the backend actually returns, transcribed from the controllers and DTOs in
- * `management/src/main/java/org/phuchoang/management/<module>/web/`.
+ * `apps/backend/src/main/java/org/phuchoang/management/<module>/web/`.
  *
  * Note what is *absent*: there is no `id` on any of these, and no `studentId` / `ownerId` / numeric
  * `courseId`. Surrogate ids are a database concern and no longer cross the HTTP boundary
