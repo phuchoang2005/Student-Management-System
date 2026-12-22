@@ -61,7 +61,7 @@ Full per-case detail lives in [03-test-cases/](./03-test-cases/); this table is 
 Concrete suite-naming convention (for whoever implements the test code, matching the package layout `06-low-level-design.md` §2.1 already fixes):
 
 ```
-management/src/test/java/org/phuchoang/management/
+apps/backend/src/test/java/org/phuchoang/management/
 ├── student/
 │   ├── domain/        — StudentTest, EmailTest, StudentCodeTest, DateOfBirthTest (unit)
 │   ├── application/   — StudentServiceTest (unit, mocked repository/ports)
@@ -97,15 +97,13 @@ This structure is a **naming/organization proposal**, not a constraint imposed b
 
 | Need | Detail |
 | --- | --- |
-| Local MySQL for manual/dev testing | `docker-compose.yml` (MySQL 8.4, port 3306 by default) — `make up` / `make down` once the `Makefile`/`docker-compose.yml` inconsistency (see below) is resolved |
-| `.env` values | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_PORT` — copied from `.env.example` per the Makefile's `env` target |
+| Local MySQL for manual/dev testing | `docker-compose.yml` (MySQL 8.4, port 3306 by default) — `task infra:up` / `task infra:down` |
+| `.env` values | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_PORT` — copied from `.env.example` by `task setup` |
 | Flyway migration | **Does not exist yet.** `06-low-level-design.md` §9 contains the designed DDL; it must be transcribed into a runnable `V1__*.sql` under `src/main/resources/db/migration` before any integration-level test (component, API/contract, database integrity) can run. This is a hard prerequisite, not a nice-to-have — flag as a blocking dependency for Phase 2+ of the sequence in §2. |
 | Testcontainers | Requires Docker available in the CI runner; spins up an ephemeral MySQL 8 container per test run, migrated by the same Flyway script used in production, so schema drift between test and production is structurally impossible |
 | ArchUnit | No database, Docker, or Spring context required — pure static analysis over compiled classes. Can run in CI (and locally) before the Flyway migration exists and before any other integration-level test is unblocked (§7's suspension criteria explicitly exempt it) |
 | CI pipeline | Not yet configured — recommend a GitHub Actions workflow that runs `mvn verify` (unit + architecture + component + module-boundary + API/contract levels) on every PR against `main` |
 | `app.demo-accounts.enabled` per profile | `true` in `dev`/`test`/`local`, hard `false` in `prod` (`04-authentication-authorization.md` §8, `06-low-level-design.md` §11.4) — CI runs the test-profile value; a separate TC-IDN-032 case must build with the `prod` profile specifically to confirm the route is absent, not merely `403` |
-
-**Known inconsistency to resolve before relying on local environment tooling:** the root `Makefile` targets (`make up`, `make psql`, etc.) reference a Postgres container (`management-postgres`, `psql`, `colima`) while `docker-compose.yml` and `application.properties` are MySQL-based. This is a pre-existing scaffolding artifact, not something this documentation task resolves — call it out to the project owner before building environment automation on top of the `Makefile` as it currently stands.
 
 **Known pre-existing scaffolding item to remove before security testing is meaningful:** `application.properties` currently sets hardcoded default Spring Security credentials (`spring.security.user.name`/`password`), which predates the designed session-based RBAC/`identity` module (`04-authentication-authorization.md`). These should be removed once the `identity` module's real `SecurityFilterChain` (`06-low-level-design.md` §11) is implemented — the security test level (§2.4 of the strategy doc) assumes the designed filter chain, not this placeholder.
 
@@ -137,7 +135,7 @@ Resume each suspended level once its blocking condition is resolved; no other ga
 
 | # | Risk / Assumption | Impact if wrong | Mitigation |
 | --- | --- | --- | --- |
-| 1 | `Makefile` vs. `docker-compose.yml` database inconsistency (Postgres vs. MySQL) is unresolved | Local environment setup instructions in this plan (§5) may not work as written until fixed | Flag to project owner; this plan follows `docker-compose.yml`/`pom.xml`/`application.properties` (MySQL) as the source of truth, since three independent files agree vs. one stale `Makefile` |
+| 1 | Docker daemon unavailable | Local MySQL and Testcontainers cannot start | Run `task doctor` first |
 | 2 | No Flyway migration exists yet | Every integration-level test level is blocked until it's written | Treat as the first implementation task, ahead of any module's business logic (§5) |
 | 3 | No CI pipeline exists yet; this plan assumes GitHub Actions | Regression testing (§2 of strategy doc) has no automated home until one is configured | Confirm tooling choice with project owner before building workflow config |
 | 4 | The System Administrator account itself is still assumed pre-seeded, per `04-authentication-authorization.md` §2.2/§3a, with no in-app provisioning flow — Registrar/Librarian/Course Administrator accounts now *are* provisioned in-app, via UC-24 | Test environments need a documented, out-of-band way to seed the one System Administrator account, or UC-24/UC-25 test cases have no caller to authenticate as | Addressed in [04-test-data-preparation.md](./04-test-data-preparation.md) §1 with a defined seed set |

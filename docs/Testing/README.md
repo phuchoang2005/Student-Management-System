@@ -1,6 +1,6 @@
 # Testing Documentation
 
-Test Plan / Test Strategy, Test Cases, and Test Data Preparation for the Student Management System. These documents were originally written **ahead of implementation**, derived entirely from the specification (`docs/BA-docs/`, `docs/SA-docs/`) to drive test authoring as each module was built. As of Sprint 6, implementation is complete: all UC-1–28 have corresponding automated test classes under `management/src/test/java`, tracked in the [UC → File Index](#uc--file-index) below — see [`docs/PM-docs/04-sprint-backlog.md`](../PM-docs/04-sprint-backlog.md) for the JaCoCo coverage numbers from the latest full run.
+Test Plan / Test Strategy, Test Cases, and Test Data Preparation for the Student Management System. These documents were originally written **ahead of implementation**, derived entirely from the specification (`docs/BA-docs/`, `docs/SA-docs/`) to drive test authoring as each module was built. As of Sprint 6, implementation is complete: all UC-1–28 have corresponding automated test classes under `apps/backend/src/test/java`, tracked in the [UC → File Index](#uc--file-index) below — see [`docs/PM-docs/04-sprint-backlog.md`](../PM-docs/04-sprint-backlog.md) for the JaCoCo coverage numbers from the latest full run.
 
 This is documentation only — no test code is included here. See [02-test-plan.md](./02-test-plan.md) §4 for the intended suite/package structure once implementation begins.
 

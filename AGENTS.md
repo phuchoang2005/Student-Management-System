@@ -2,24 +2,25 @@
 
 ## Project Structure & Module Organization
 
-`management/` is the Java 21 Spring Boot API. Organize backend code by business module under `src/main/java/org/phuchoang/management/` (for example, `student`, `book`, `course`, and `identity`); keep domain, application, port, internal, and web concerns separated. Flyway migrations live in `management/src/main/resources/db/migration/` and follow `V<number>__description.sql`.
+`apps/backend/` is the Java 21 Spring Boot API. Organize backend code by business module under `src/main/java/org/phuchoang/management/` (for example, `student`, `book`, `course`, and `identity`); keep domain, application, port, internal, and web concerns separated. Flyway migrations live in `apps/backend/src/main/resources/db/migration/` and follow `V<number>__description.sql`.
 
-`management-frontend/` is the Next.js/TypeScript demo UI. Routes are in `src/app/`, reusable UI in `src/components/`, and API/auth hooks and contracts in `src/lib/`. Keep frontend API changes centralized in `src/lib/api/endpoints.ts` and `types.ts`. `bench/` contains k6 scenarios and data seeding; `docs/` contains product, architecture, testing, and benchmark records.
+`apps/frontend/` is the Next.js/TypeScript demo UI. Routes are in `src/app/`, reusable UI in `src/components/`, and API/auth hooks and contracts in `src/lib/`. Keep frontend API changes centralized in `src/lib/api/endpoints.ts` and `types.ts`. `bench/` contains k6 scenarios and data seeding; `docs/` contains product, architecture, testing, and benchmark records.
 
 ## Build, Test, and Development Commands
 
 From the repository root:
 
 ```sh
-make -C management up                 # start the local MySQL container
-cd management && ./mvnw spring-boot:run
-cd management && ./mvnw test          # backend tests
-cd management && ./mvnw verify        # tests, architecture checks, JaCoCo report
-cd management-frontend && npm install && npm run dev  # UI on port 3001
-cd management-frontend && npm run typecheck && npm run build
+task doctor
+task setup
+task dev
+task test
+task build
+task verify
+task down
 ```
 
-Use `make -C management down` to stop local infrastructure. Do not use `npm run lint`: Next.js 16 removed that command and this project has no ESLint configuration.
+Run `task` to list module commands. Do not use `npm run lint`: Next.js 16 removed that command and this project has no ESLint configuration.
 
 ## Coding Style & Naming Conventions
 
@@ -27,7 +28,7 @@ Follow the surrounding code: Java uses four-space indentation, PascalCase types,
 
 ## Testing Guidelines
 
-Add focused unit tests beside the affected backend module under `management/src/test/java/`; use `*IntegrationTest` for database, HTTP, security, or cross-module behavior. Integration tests use MySQL/Testcontainers, so Docker must be available. Run `./mvnw verify` before opening a PR; CI runs the same command and publishes JaCoCo output. Frontend verification is currently manual plus `typecheck` and `build`; Playwright recording lives in `scripts/demo-recording/`.
+Add focused unit tests beside the affected backend module under `apps/backend/src/test/java/`; use `*IntegrationTest` for database, HTTP, security, or cross-module behavior. Integration tests use MySQL/Testcontainers, so Docker must be available. Run `task verify` before opening a PR; CI runs the same command and publishes JaCoCo output. Frontend CI runs `task frontend:verify` for type checking and a production build; Playwright recording lives in `scripts/demo-recording/`.
 
 ## Commit & Pull Request Guidelines
 

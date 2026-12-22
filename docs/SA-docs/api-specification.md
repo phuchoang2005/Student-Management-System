@@ -2,7 +2,7 @@
 
 A companion artifact to the Solution Architecture document set — not part of the 01–05 numbered series. It is the request/response contract those documents deliberately deferred: `02-component-diagram.md` §5 ("Database schema / column-level design — tracked separately, not duplicated here") and, more directly, `03-sequence-diagrams.md` and `04-authentication-authorization.md`, both of which name request/response DTOs (`StudentResponse`, `BookDetail`, `LoginResponse`, ...) without specifying their fields, noting that shape is "tracked separately in an OpenAPI contract." This document is that contract.
 
-It is hand-authored: no backend implementation exists yet in `management/` to generate a spec from, so every endpoint, schema, and status code below is derived directly from `01-system-overview.md` through `05-database-schema.md` and `../BA-docs/use-cases.md`.
+It is hand-authored: no backend implementation exists yet in `apps/backend/` to generate a spec from, so every endpoint, schema, and status code below is derived directly from `01-system-overview.md` through `05-database-schema.md` and `../BA-docs/use-cases.md`.
 
 ---
 
@@ -11,7 +11,7 @@ It is hand-authored: no backend implementation exists yet in `management/` to ge
 - `openapi/openapi.yaml` — the source of truth. A modular OpenAPI 3.0.3 document split across `openapi/paths/`, `openapi/components/schemas/`, `openapi/components/responses/`, and `openapi/components/parameters/`, joined with `$ref`.
 - `openapi.html` — a rendered, single-file, fully offline copy (Redoc), generated from the YAML source. Open it directly; no server or internet connection required.
 
-**Both HTML artifacts under `docs/` are generated and gitignored**, and they come from two different generators, so they are named apart: `openapi.html` is Redoc's render of the contract (§4 below), while `api-specification.html` is this Markdown file compiled by `util/md-to-html.js` (`make docs`). Neither is committed; regenerate rather than edit.
+The optional Redoc rendering, `openapi.html`, is generated from the OpenAPI contract (see `4).
 
 ## 2. Viewing it
 

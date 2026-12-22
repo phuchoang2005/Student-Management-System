@@ -1,6 +1,6 @@
 # UI-UX for Student Management
 
-UI/UX documentation for the demo frontend that sits over the completed backend in [`management/`](../../management/).
+UI/UX documentation for the demo frontend that sits over the completed backend in [`apps/backend/`](../../apps/backend/).
 
 ## Contents
 

@@ -2,7 +2,7 @@
 
 UI-UX Documentation — Part 1 of 1.
 
-A build strategy for a **demo-grade frontend** over the completed backend in [`management/`](../../management/). It introduces no new business rules: every screen below maps onto a use case already specified in [BA-docs/use-cases.md](../BA-docs/use-cases.md) and an endpoint already implemented and covered by tests.
+A build strategy for a **demo-grade frontend** over the completed backend in [`apps/backend/`](../../apps/backend/). It introduces no new business rules: every screen below maps onto a use case already specified in [BA-docs/use-cases.md](../BA-docs/use-cases.md) and an endpoint already implemented and covered by tests.
 
 Unlike [SA-docs/api-specification.md](../SA-docs/api-specification.md), which was hand-authored *before* any backend existed, this document is derived **from the shipped source**. Where the running code and the specification differ, the code is treated as authoritative and the difference is called out explicitly (§4).
 
@@ -69,13 +69,13 @@ The single rule that shapes the API layer: **no screen holds a numeric id**. A s
 
 The one exception is the staff-account `id` on `/staff-accounts`, which addresses an `identity` record with no business key of its own — a username can be renamed, an id cannot. It comes from the listing and is never typed by a human.
 
-This is verifiable rather than aspirational: `grep -rn "studentId\|ownerId" management-frontend/src` returns nothing outside comments.
+This is verifiable rather than aspirational: `grep -rn "studentId\|ownerId" apps/frontend/src` returns nothing outside comments.
 
 ---
 
 ## 3. Integration contract
 
-Derived from the controllers in `management/src/main/java/org/phuchoang/management/*/web/`. Roles come from `shared/security/SecurityConfig.java`.
+Derived from the controllers in `apps/backend/src/main/java/org/phuchoang/management/*/web/`. Roles come from `shared/security/SecurityConfig.java`.
 
 **Base path:** `/api/v1`. **Auth:** session cookie (`JSESSIONID`).
 
@@ -209,7 +209,7 @@ These properties of the running backend drive most of the design decisions in §
 
 ### 4.1 Same-origin or nothing
 
-Auth is a session cookie, and `SecurityConfig` registers **no CORS configuration**. A browser on `localhost:3000` calling `localhost:8080` cross-origin would have its cookie dropped and its preflight rejected outright.
+Auth is a session cookie, and `SecurityConfig` registers **no CORS configuration**. A browser on `localhost:3001` calling `localhost:8080` cross-origin would have its cookie dropped and its preflight rejected outright.
 
 **Resolution:** `next.config.ts` rewrites `/api/*` and `/logout` to the backend, so every request uses a relative path and stays same-origin from the browser's point of view:
 
@@ -355,7 +355,7 @@ The first build had no breakpoints at all. There is one, `md` (768px):
 ## 7. Project structure and cross-cutting patterns
 
 ```
-management-frontend/
+apps/frontend/
 ├── next.config.ts                 # /api + /logout rewrites → :8080
 ├── tsconfig.json  package.json
 └── src/
@@ -502,9 +502,8 @@ The run-through that exercises all 5 roles and ties the modules into one story.
 
 **Start:**
 ```bash
-make up                                    # MySQL
-cd management && ./mvnw spring-boot:run    # :8080, seeds the 4 staff demo accounts
-cd management-frontend && npm run dev      # :3000
+task setup
+task dev
 ```
 
 | # | Role | Action | Demonstrates |
@@ -525,7 +524,7 @@ cd management-frontend && npm run dev      # :3000
 
 Steps 2→7 are the narrative spine: a student created by one role, given a course by a second and a book by a third, then logging in as themselves and seeing exactly their own half of each. Steps 4–6 are the per-resource RBAC in action; step 7 is both the must-change-password gate and the Student's narrowed surface. Steps 10–11 need two browsers (or one plus a private window) — the point of the pair is that ending a session is visibly *not* the same as disabling an account.
 
-**Reset between runs:** `make reset`. Demo-account seeding is idempotent, so a restart never resets a password changed during a demo.
+**Reset between runs:** `task infra:reset`. Demo-account seeding is idempotent, so a restart never resets a password changed during a demo.
 
 ---
 
@@ -534,14 +533,14 @@ Steps 2→7 are the narrative spine: a student created by one role, given a cour
 Run against a live stack after implementation:
 
 - [ ] `npm run typecheck` and `npm run build` both pass.
-- [ ] Login sets `JSESSIONID` through the rewrite — DevTools → Application → Cookies shows it on `localhost:3000`.
+- [ ] Login sets `JSESSIONID` through the rewrite — DevTools → Application → Cookies shows it on `localhost:3001`.
 - [ ] A hard refresh on any deep route keeps the session, with no flash of the login screen.
 - [ ] A newly registered student is blocked on **every** route until the password is changed, and released immediately after — no re-login.
 - [ ] The same holds for a staff account a SysAdmin just created: signing in lands on the bare `/change-password` form (not a spinner), and submitting it releases the session.
 - [ ] A hard reload of `/change-password` and of one deep route logs **no** hydration error and no "Encountered a script tag" warning — check in a clean profile, since browser extensions produce look-alike warnings.
 - [ ] View source on that reload: the `data-emotion` `<style>` tags are in `<head>` and there are none in `<body>`.
 - [ ] Editing a student opens with the **date of birth already filled in**, and saving a changed name updates both the list and the detail page. (This was the reported bug: the field is on `StudentDetail`, not `StudentSummary`, and being `required` and empty it silently blocked submission.) The same holds for a course's description.
-- [ ] A student's **Registered** timestamp matches the wall clock at registration, and does not move after two edits. Cross-check the column: `make mysql` → `SELECT created_at FROM students;` holds UTC.
+- [ ] A student's **Registered** timestamp matches the wall clock at registration, and does not move after two edits. Cross-check the column: `task infra:mysql` → `SELECT created_at FROM students;` holds UTC.
 - [ ] A date of birth reads back as the date entered, not the day before.
 - [ ] The batch enroll picker reports each course separately, and the ones it reports as enrolled survive a refresh.
 - [ ] Ending a session from `/sessions` bounces that user to `/login` on their next action, and they can sign straight back in.
@@ -555,7 +554,7 @@ Run against a live stack after implementation:
 - [ ] `GET /api/v1/enrollments` with no filter → `400`; with both filters → `400`.
 - [ ] A duplicate student code surfaces the backend's `409` message in `ErrorBanner`; an invalid email surfaces the `400` `errors[]` entry inline under the email field.
 - [ ] Pagination: with >20 students, page 2 loads and `totalPages` is respected.
-- [ ] `grep -rn "studentId\|ownerId" management-frontend/src` returns nothing outside comments.
+- [ ] `grep -rn "studentId\|ownerId" apps/frontend/src` returns nothing outside comments.
 - [ ] Logout clears local state and returns to `/login` even if `POST /logout` fails.
 
 ---
@@ -567,4 +566,4 @@ Run against a live stack after implementation:
 - [SA-docs/api-specification.md](../SA-docs/api-specification.md) — the contract; §3 above is the as-built version
 - [SA-docs/02-component-diagram.md](../SA-docs/02-component-diagram.md) §4 — what each per-resource read grant is *for*
 - [SA-docs/04-authentication-authorization.md](../SA-docs/04-authentication-authorization.md) §6.1 — the read matrix §5 above mirrors
-- `management/src/main/java/org/phuchoang/management/shared/security/SecurityConfig.java` — the authoritative RBAC rules
+- `apps/backend/src/main/java/org/phuchoang/management/shared/security/SecurityConfig.java` — the authoritative RBAC rules

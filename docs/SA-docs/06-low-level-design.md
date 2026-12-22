@@ -2,7 +2,7 @@
 
 Solution Architecture Document — Part 6 of 6 ([System Overview](./01-system-overview.md) → [Component Diagram](./02-component-diagram.md) → [Sequence Diagram](./03-sequence-diagrams.md) → [Authentication & Authorization](./04-authentication-authorization.md) → [Database Schema](./05-database-schema.md) → Low-Level Design).
 
-This document extends [tactical-ddd-design.md](./tactical-ddd-design.md), which names the tactical DDD building blocks (Aggregates, Value Objects, Repositories, Application Services, Domain Events) and maps each to a class name already introduced in [02-component-diagram.md](./02-component-diagram.md) §3, but explicitly stops there: its own §13 Out of Scope reads *"Class-level Java signatures, package layout beyond what 02-component-diagram.md §3 already shows, or unit-test design — this document names patterns and maps them to existing class names; it does not write the code."* This document is that next layer down: concrete package layout, class/interface definitions, and method signatures (parameters, return types, thrown exceptions) for all five bounded-context modules, precise enough to type directly into `management/src/main/java`.
+This document extends [tactical-ddd-design.md](./tactical-ddd-design.md), which names the tactical DDD building blocks (Aggregates, Value Objects, Repositories, Application Services, Domain Events) and maps each to a class name already introduced in [02-component-diagram.md](./02-component-diagram.md) §3, but explicitly stops there: its own §13 Out of Scope reads *"Class-level Java signatures, package layout beyond what 02-component-diagram.md §3 already shows, or unit-test design — this document names patterns and maps them to existing class names; it does not write the code."* This document is that next layer down: concrete package layout, class/interface definitions, and method signatures (parameters, return types, thrown exceptions) for all five bounded-context modules, precise enough to type directly into `apps/backend/src/main/java`.
 
 Nothing here is a new architectural or tactical decision — every class, method, and exception name is already implied by `02-component-diagram.md`, `03-sequence-diagrams.md`, `04-authentication-authorization.md`, `05-database-schema.md`, `tactical-ddd-design.md`, or `openapi/`. Where this document has to choose a concrete shape those documents leave implicit (e.g. an exception's exact superclass, a repository method not listed as "representative" in `tactical-ddd-design.md` §7), that choice is called out explicitly rather than presented as if it were already fixed.
 
@@ -26,7 +26,7 @@ Nothing here is a new architectural or tactical decision — every class, method
 
 ### 2.1 Package root and per-module layout
 
-Root package (from `management/pom.xml`): `org.phuchoang.management`. Each of the five modules is a direct child package, matching Spring Modulith's default module-detection (one top-level package per module):
+Root package (from `apps/backend/pom.xml`): `org.phuchoang.management`. Each of the five modules is a direct child package, matching Spring Modulith's default module-detection (one top-level package per module):
 
 ```
 org.phuchoang.management
@@ -888,7 +888,7 @@ User converters win over the store's: `CustomConversions` reverses the `[user, s
 
 ### 9.2 Flyway migration DDL
 
-`management/src/main/resources/db/migration/V1__init_schema.sql` (the location `application.properties`'s `spring.flyway.locations=classpath:db/migration` already points at). Transcribed table-by-table from `05-database-schema.md` §3, in FK dependency order (`students`, `courses` before `books`, `enrollments`, `users`), **with one addition beyond that document's column list**: a `version BIGINT NOT NULL DEFAULT 0` column on `students`, `courses`, `books`, and `users` — not `enrollments` — backing the optimistic-locking decision in §10; `05-database-schema.md` doesn't mention it because that document explicitly left versioning undecided (`tactical-ddd-design.md` §13), and this is where it gets decided.
+`apps/backend/src/main/resources/db/migration/V1__init_schema.sql` (the location `application.properties`'s `spring.flyway.locations=classpath:db/migration` already points at). Transcribed table-by-table from `05-database-schema.md` §3, in FK dependency order (`students`, `courses` before `books`, `enrollments`, `users`), **with one addition beyond that document's column list**: a `version BIGINT NOT NULL DEFAULT 0` column on `students`, `courses`, `books`, and `users` — not `enrollments` — backing the optimistic-locking decision in §10; `05-database-schema.md` doesn't mention it because that document explicitly left versioning undecided (`tactical-ddd-design.md` §13), and this is where it gets decided.
 
 ```sql
 -- V1__init_schema.sql

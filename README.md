@@ -78,9 +78,11 @@ The application consists of a **Java/Spring Boot REST API** and a **Next.js web 
 
 The project is organized into separate modules so that different areas of the application can evolve independently. It also includes input validation, structured error handling, automated testing, and database-level integrity rules.
 
-* `management/` — the backend API built with Spring Boot 4, Spring Modulith, MySQL 8, and Flyway.
-* `management-frontend/` — the web interface built with Next.js 16, TypeScript, and Chakra UI v3.
+* `apps/backend/` — the backend API built with Spring Boot 4, Spring Modulith, MySQL 8, and Flyway.
+* `apps/frontend/` — the web interface built with Next.js 16, TypeScript, and Chakra UI v3.
 * `docs/` — product, business, architecture, testing, and UI/UX documentation.
+* `bench/` — benchmark scenarios, data generation, and observability.
+* `infra/` — Docker Compose services for development and benchmarking.
 
 For architecture, database design, module boundaries, and the technical roadmap, see the [`docs/`](docs/) directory.
 
@@ -107,65 +109,38 @@ The performance work also included follow-up testing to verify that improvements
 
 ## Getting Started
 
-### Prerequisites
-
-* JDK 21
-* Docker, or [Colima](https://github.com/abiosoft/colima) on macOS
-* Node.js 20+
-* The Maven wrapper included in `management/`
-
-### 1. Start the database
+Install [Go Task](https://taskfile.dev/) 3.55.0, JDK 21, Node.js 24 with npm, and Docker with Compose. Start your Docker daemon first. Run these commands from the repository root.
 
 ```sh
-make -C management up
+task doctor
+task setup
+task dev
 ```
 
-This starts the MySQL database used by the application.
+Setup copies `.env.example` to `.env` only when missing and installs the locked frontend and benchmark dependencies. Development starts MySQL, waits for its health check, and launches the API on [port 8080](http://localhost:8080) and the UI on [port 3001](http://localhost:3001). Open the UI to try the demo accounts.
 
-### 2. Run the backend
+Use Ctrl+C to stop the apps and `task down` to stop containers while preserving data. **`task infra:clean` and `task infra:reset` delete project volumes**, including MySQL data.
 
-```sh
-cd management
-./mvnw spring-boot:run
-```
+## Commands
 
-The API is available at `http://localhost:8080`.
+Run `task` to list all commands. Use the module prefix to run one part of the project independently.
 
-### 3. Run the demo UI
+| Command | Purpose |
+| --- | --- |
+| `task infra:up` | Start MySQL |
+| `task backend:dev` | Start Spring Boot |
+| `task frontend:dev` | Start Next.js |
+| `task test` | Run Maven tests and TypeScript checks |
+| `task build` | Package the API under `apps/backend/target/` and build the UI |
+| `task verify` | Run both CI checks locally |
+| `task clean` | Remove application build outputs |
 
-```sh
-cd management-frontend
-npm install
-npm run dev
-```
+Backend tests start disposable MySQL 8.4 containers through Docker. You can run `task verify` without starting the development database. See the [benchmark guide](bench/README.md) before running k6 or JMH. Benchmark seeding replaces the selected database contents.
 
-Open `http://localhost:3000` in your browser. The login page provides demo accounts for the different roles so you can explore the system from each perspective.
+## Continuous integration
 
-### 4. Run the tests
-
-```sh
-cd management
-./mvnw test
-./mvnw verify
-```
-
-The test suite includes unit tests, architecture checks, and integration tests using a temporary MySQL database through Testcontainers.
-
-### 5. Build the application
-
-```sh
-cd management
-./mvnw package
-```
-
-The resulting application package is created under `management/target/`.
-
-## Continuous Integration
-
-Every pull request against `main` automatically runs the project's verification process. The CI pipeline sets up JDK 21 and MySQL 8.4, runs the complete test suite, checks the application architecture, generates the JaCoCo coverage report, and packages the application.
-
-This means that changes are checked automatically before they are merged, helping maintain a stable codebase as the project evolves.
+Pull requests targeting `main` and pushes to `main` run independent backend and frontend jobs. The backend runs `task backend:verify` with Java 21 and publishes test and JaCoCo reports. The frontend uses Node.js 24 and runs `task frontend:install` followed by `task frontend:verify` for type checking and the production build.
 
 ## Documentation
 
-The project documentation is maintained under [`docs/`](docs/). It covers the business requirements, use cases, system architecture, database design, testing strategy, performance testing, and UI/UX design.
+Browse [the Markdown documentation](docs/README.md) for requirements, architecture, testing, performance, and UI design.

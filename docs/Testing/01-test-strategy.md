@@ -4,7 +4,7 @@ Testing Documentation — Part 1 of 4 (Test Strategy → [Test Plan](./02-test-p
 
 Derived from [req.md](../BA-docs/req.md), [use-cases.md](../BA-docs/use-cases.md), [user-stories.md](../BA-docs/user-stories.md), and the full `SA-docs` set (`01-system-overview.md` → `06-low-level-design.md`, `tactical-ddd-design.md`, `api-specification.md`). This document answers _what kind of testing this system needs and why_ — not the concrete schedule, suite layout, or individual test cases, which are the subject of [02-test-plan.md](./02-test-plan.md) and [03-test-cases/](./03-test-cases/).
 
-Written ahead of implementation: `management/` currently has only a Spring Boot skeleton (`ManagementApplication`, one throwaway `DemoController`, a default `contextLoads()` test) — no domain code, no Flyway migrations. This strategy targets the system **as specified**, so that test design is ready the moment each module is built, rather than retrofitted afterward.
+Written ahead of implementation: `apps/backend/` currently has only a Spring Boot skeleton (`ManagementApplication`, one throwaway `DemoController`, a default `contextLoads()` test) — no domain code, no Flyway migrations. This strategy targets the system **as specified**, so that test design is ready the moment each module is built, rather than retrofitted afterward.
 
 ---
 
@@ -80,7 +80,7 @@ Covers: the full role × endpoint matrix (`06-low-level-design.md` §11.1, now i
 
 | Environment | Purpose | Database | Notes |
 | --- | --- | --- | --- |
-| **Local development** | Developer-run unit/integration tests while building a module | `docker-compose.yml`'s MySQL 8.4 container | `make up` / `make down` per the root `Makefile` — **see §6 note below**, the `Makefile` currently references Postgres and is inconsistent with `docker-compose.yml`'s MySQL service; resolve before relying on it for test environment setup. |
+| **Local development** | Developer-run unit/integration tests while building a module | `docker-compose.yml`'s MySQL 8.4 container | `task infra:up` / `task infra:down` |
 | **CI (per pull request)** | Automated regression run on every change | Ephemeral Testcontainers MySQL, one instance per test class/run | No CI pipeline is configured yet (no `.github/workflows/` present); this strategy assumes GitHub Actions, matching the GitHub-hosted repository, but this is an assumption to confirm with the project owner, not a fixed decision. |
 | **Staging / pre-prod** | Manual/exploratory verification against a near-production setup before release | Dedicated MySQL instance, Flyway-migrated | Not yet provisioned — out of scope until the project reaches a deployable state. |
 
