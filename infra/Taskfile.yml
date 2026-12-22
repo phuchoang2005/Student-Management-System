@@ -1,0 +1,67 @@
+version: '3'
+
+vars:
+  DC: docker compose -f docker-compose.yml --project-directory ..
+  ALL: '{{.DC}} --profile dev --profile benchmark'
+
+tasks:
+  env:
+    desc: Initialize .env without overwriting local settings
+    cmds: [test -f ../.env || cp ../.env.example ../.env]
+
+  up:
+    desc: Start MySQL and wait for its health check
+    cmds:
+      - task: env
+      - '{{.DC}} --profile dev up -d --wait'
+
+  up-bench:
+    desc: Start MySQL and observability services
+    preconditions:
+      - sh: test -f ../bench/observability/mysqld_exporter.my.cnf
+        msg: Configure the exporter per bench/observability/README.md first
+    cmds:
+      - task: env
+      - '{{.DC}} --profile benchmark up -d --wait'
+
+  down:
+    desc: Stop both profiles without deleting data
+    cmds: ['{{.ALL}} down']
+
+  restart:
+    desc: Restart with MySQL only
+    cmds:
+      - task: down
+      - task: up
+
+  restart-bench:
+    desc: Restart the benchmark stack
+    cmds:
+      - task: down
+      - task: up-bench
+
+  logs:
+    desc: Follow MySQL logs
+    cmds: ['{{.ALL}} logs -f mysql']
+
+  ps:
+    desc: Show services in both profiles
+    cmds: ['{{.ALL}} ps']
+
+  mysql:
+    desc: Open the MySQL shell
+    interactive: true
+    cmds:
+      - >-
+        {{.ALL}} exec mysql sh -c 'exec mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+
+  clean:
+    desc: Delete all project volumes including MySQL data
+    prompt: Delete MySQL, Prometheus and Grafana data?
+    cmds: ['{{.ALL}} down -v']
+
+  reset:
+    desc: Delete all volumes and start a fresh database
+    cmds:
+      - task: clean
+      - task: up

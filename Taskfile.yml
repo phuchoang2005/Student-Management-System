@@ -1,0 +1,4 @@
+version: '3'
+
+includes:
+  infra: {taskfile: ./infra/Taskfile.yml, dir: ./infra}

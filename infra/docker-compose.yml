@@ -26,10 +26,10 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u${MYSQL_USER:-management} -p${MYSQL_PASSWORD:-management}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u${MYSQL_USER:-management} -p${MYSQL_PASSWORD:-management}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 30
 
   # bench/observability/README.md — feeds the MySQL Performance dashboard
   # (docs/Benchmark/benchmark-strategy/06-dashboard-building.md). Not in Homebrew core, so it
