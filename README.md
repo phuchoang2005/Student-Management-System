@@ -81,7 +81,6 @@ The project is organized into separate modules so that different areas of the ap
 * `management/` — the backend API built with Spring Boot 4, Spring Modulith, MySQL 8, and Flyway.
 * `management-frontend/` — the web interface built with Next.js 16, TypeScript, and Chakra UI v3.
 * `docs/` — product, business, architecture, testing, and UI/UX documentation.
-* `util/` — supporting development and documentation tools.
 
 For architecture, database design, module boundaries, and the technical roadmap, see the [`docs/`](docs/) directory.
 
@@ -170,10 +169,3 @@ This means that changes are checked automatically before they are merged, helpin
 ## Documentation
 
 The project documentation is maintained under [`docs/`](docs/). It covers the business requirements, use cases, system architecture, database design, testing strategy, performance testing, and UI/UX design.
-
-The documentation can also be generated as an interactive HTML site with rendered Mermaid and PlantUML diagrams:
-
-```sh
-make -C docs docs
-make -C docs docs-watch
-```

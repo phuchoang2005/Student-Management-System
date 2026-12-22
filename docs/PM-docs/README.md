@@ -16,8 +16,6 @@ Documents are labelled by the version that introduced them. **v0.0** planned and
 4. **[epic-k-product-backlog.md](./epic-k-product-backlog.md)** *(v0.1)* — Epic K: ten backlog items, `PM-040`–`PM-049`, one per still-open `IP-*` fix from [`Benchmark/08-hazard-fix-specs.md`](../Benchmark/08-hazard-fix-specs.md), in the same 5-column format Epic J uses.
 5. **[epic-k-sprint-plan.md](./epic-k-sprint-plan.md)** *(v0.1)* — Sprints 9 and 10, scheduling Epic K's items, continuing past Sprint 8.
 
-Every document under `docs/` compiles to a styled HTML page via `make docs` (`util/md-to-html.js`). The HTML is generated and gitignored — the Markdown here is the source.
-
 ## Implementation status
 
 **Sprints 0–6 are implemented**; the items in those sprints carry retrospective `**Status:**` notes in [04-sprint-backlog.md](./04-sprint-backlog.md) recording what the estimate got wrong.
@@ -32,7 +30,7 @@ This set introduces no new business rules, use cases, architecture, or test case
 
 | Source | What it contributes here |
 | --- | --- |
-| [BA-docs/user-stories.md](../BA-docs/user-stories.md) | The 20 user stories (US-1.1–US-7.2) that make up most of the Product Backlog, reused by ID |
+| [BA-docs/user-stories.md](../BA-docs/user-stories.md) | The 20 user stories (US-1.1–US-7.2) that task infra:up most of the Product Backlog, reused by ID |
 | [BA-docs/use-cases.md](../BA-docs/use-cases.md) | The 28 use cases (UC-1–UC-28) each backlog item traces to |
 | [SA-docs/02-component-diagram.md](../SA-docs/02-component-diagram.md) | The 5 Spring Modulith modules + `shared` that define the backlog's epics and the sprint sequence's dependency order |
 | [SA-docs/06-low-level-design.md](../SA-docs/06-low-level-design.md) | Flyway DDL, exception hierarchy, security filter chain — sized as Sprint 0/1 platform items |
