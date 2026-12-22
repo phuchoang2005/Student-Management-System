@@ -1,0 +1,24 @@
+version: '3'
+
+tasks:
+  dev:
+    desc: Run Spring Boot on port 8080
+    dotenv: ['{{.ROOT_DIR}}/.env']
+    cmds:
+      - DB_PORT="${DB_PORT:-${MYSQL_PORT:-3306}}" ./mvnw spring-boot:run
+
+  build:
+    desc: Package the application without running tests
+    cmds: [./mvnw -DskipTests package]
+
+  test:
+    desc: Run Maven tests with Testcontainers
+    cmds: [./mvnw test]
+
+  verify:
+    desc: Run tests, architecture checks, packaging and coverage
+    cmds: [./mvnw --batch-mode --no-transfer-progress verify]
+
+  clean:
+    desc: Remove Maven outputs
+    cmds: [./mvnw clean]
