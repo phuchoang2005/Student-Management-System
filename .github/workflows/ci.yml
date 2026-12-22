@@ -3,26 +3,16 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  verify:
+  backend:
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: management
-          MYSQL_USER: management
-          MYSQL_PASSWORD: management
-          MYSQL_ROOT_PASSWORD: management
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost -umanagement -pmanagement"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
 
     steps:
       - name: Checkout
@@ -36,9 +26,11 @@ jobs:
           cache: maven
           cache-dependency-path: apps/backend/pom.xml
 
-      - name: mvn verify
-        working-directory: apps/backend
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+      - uses: go-task/setup-task@v1
+        with:
+          version: '3.55.0'
+
+      - run: task backend:verify
 
       - name: Upload JaCoCo coverage report
         if: always()
@@ -46,3 +38,27 @@ jobs:
         with:
           name: jacoco-report
           path: apps/backend/target/site/jacoco/
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-tests
+          path: |
+            apps/backend/target/surefire-reports/
+            apps/backend/target/failsafe-reports/
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - uses: go-task/setup-task@v1
+        with:
+          version: '3.55.0'
+      - run: task frontend:install
+      - run: task frontend:verify
