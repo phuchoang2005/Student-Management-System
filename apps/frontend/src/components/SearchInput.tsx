@@ -3,7 +3,7 @@
 import { Input, InputGroup } from '@chakra-ui/react';
 import { Search } from 'lucide-react';
 
-/** Debounced by `usePagedResource`, so this stays a plain controlled input. */
+/** Debounced by the parent, so this stays a plain controlled input. */
 export default function SearchInput({
   value,
   onChange,
