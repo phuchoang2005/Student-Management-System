@@ -21,13 +21,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.IncompleteEventPublications;
 import org.springframework.modulith.events.core.EventPublicationRegistry;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * PM-013's "Event Publication Registry at-least-once delivery verification" sub-task
@@ -42,15 +37,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
-class EventPublicationRegistryIntegrationTest {
-
-  @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
-
-  @DynamicPropertySource
-  static void datasourceProperties(DynamicPropertyRegistry registry) {
-    TestDatasource.bind(registry, MYSQL);
-  }
+class EventPublicationRegistryIntegrationTest extends MySqlIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JdbcTemplate jdbcTemplate;
@@ -127,12 +114,11 @@ class EventPublicationRegistryIntegrationTest {
   }
 
   /**
-   * Both tests in this class share one {@code EVENT_PUBLICATION} table across the whole
-   * MySQL-per-class container (this class's static {@code @Container}, matching the rest of the
-   * suite's convention), and {@code @ApplicationModuleListener}s fire unconditionally for every
+   * All tests in this class share one {@code EVENT_PUBLICATION} table, and
+   * {@code @ApplicationModuleListener}s fire unconditionally for every
    * matching event -- so a global {@code COUNT(*)} would double-count rows left behind by the
    * other test method. Scoping every query to {@code since} (captured right before each test's own
-   * delete call) keeps the two tests' assertions isolated regardless of execution order.
+   * delete call) keeps the tests' assertions isolated regardless of execution order.
    */
   private Integer completedCountFor(String listenerLike, Instant since) {
     return jdbcTemplate.queryForObject(

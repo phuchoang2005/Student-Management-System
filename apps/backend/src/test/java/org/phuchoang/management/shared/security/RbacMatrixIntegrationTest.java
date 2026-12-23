@@ -13,19 +13,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.phuchoang.management.shared.TestDatasource;
+import org.phuchoang.management.shared.MySqlIntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * PM-010 (04-sprint-backlog.md §6) — the RBAC role×endpoint matrix, {@code cross-cutting.md} §1,
@@ -35,23 +30,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * source" ask — kept to plain {@code @MethodSource} (no {@code @CsvSource}, no custom {@code
  * ArgumentsProvider}) to match the codebase's terse style.
  *
- * <p>Uses {@code @Testcontainers} (unlike {@code SecurityConfigTest}, which has none) purely so a
- * real {@code SpringBootTest} context is available; every assertion here happens at the
+ * <p>Uses MySQL to load the real {@code SpringBootTest} context. Assertions exercise the
  * filter-chain level before a request reaches a controller, so no fixture data is created — a
  * 403/401 for the wrong role, or a 200 on an unfiltered/empty search, doesn't depend on any row
  * existing.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
-class RbacMatrixIntegrationTest {
-
-  @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
-
-  @DynamicPropertySource
-  static void datasourceProperties(DynamicPropertyRegistry registry) {
-    TestDatasource.bind(registry, MYSQL);
-  }
+class RbacMatrixIntegrationTest extends MySqlIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
 

@@ -7,15 +7,10 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.phuchoang.management.enrollment.application.EnrollmentService;
-import org.phuchoang.management.shared.TestDatasource;
+import org.phuchoang.management.shared.MySqlIntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * TC-XC-019 (P2, "design confirmation") — {@code cross-cutting.md} §3: unlike {@code Student},
@@ -25,15 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * like an oversight, mirroring {@code EnrollmentRow}'s own Javadoc.
  */
 @SpringBootTest
-@Testcontainers
-class EnrollmentOptimisticLockingConfirmationTest {
-
-  @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
-
-  @DynamicPropertySource
-  static void datasourceProperties(DynamicPropertyRegistry registry) {
-    TestDatasource.bind(registry, MYSQL);
-  }
+class EnrollmentOptimisticLockingConfirmationTest extends MySqlIntegrationTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
 

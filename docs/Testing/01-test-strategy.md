@@ -50,9 +50,9 @@ Define the testing approach for the Student Management System — a single-deplo
 | **API / contract (full integration)** | Exercise a real HTTP request through Spring Security, the controller, application service, domain, and a real MySQL instance — the closest thing to "does the built system do what `use-cases.md` says." | Full `@SpringBootTest(webEnvironment = RANDOM_PORT)` | MockMvc or RestAssured, against a Testcontainers MySQL instance (see §3) |
 | **Security / authorization** | Verify the RBAC matrix (`06-low-level-design.md` §11.1), session behavior, CSRF-disabled posture, and the must-change-password gate. | Spring Security filter chain, end-to-end | `spring-security-test` (`.with(user(...))`, `.with(httpBasic(...))` as applicable), full `@SpringBootTest` for session-cookie flows |
 | **Database integrity** | Confirm schema-level constraints (`UNIQUE`, `FOREIGN KEY`, `CHECK`) actually reject what the application layer is also expected to reject, and that `ON DELETE` cascade/set-null behavior matches `05-database-schema.md` §5. | Flyway-migrated MySQL schema | Testcontainers MySQL + raw JDBC or `@DataJdbcTest`, run once the Flyway migration (`06-low-level-design.md` §9) exists |
-| **Regression** | Re-run the full suite on every change so previously-verified behavior doesn't silently break. | Everything above | CI pipeline (GitHub Actions recommended — no CI config exists yet) on every PR |
+| **Regression** | Re-run the full suite on every change so previously-verified behavior doesn't silently break. | Everything above | GitHub Actions on pull requests targeting `main` and pushes to `main` |
 
-**Tooling note:** `pom.xml` already includes `spring-boot-starter-data-jdbc-test`, `spring-boot-starter-security-test`, `spring-boot-starter-webmvc-test`, and `spring-modulith-starter-test` as test-scope dependencies — the levels above are designed to use exactly what's already declared. Two additions this strategy recommends for the build phase: **Testcontainers** (`org.testcontainers:mysql`, `org.testcontainers:junit-jupiter`) as the standard substrate for any test that needs a real MySQL instance, so integration tests run against the same engine (MySQL 8, `CHECK` constraints, `ON DELETE` behavior) as production rather than an in-memory substitute that wouldn't honor the same constraint semantics; and **ArchUnit** (`com.tngtech.archunit:archunit-junit5`) to keep the hexagonal layering and module-shape conventions `06-low-level-design.md` §2 fixes on paper actually enforced in code, rather than relying on code review alone to catch a stray `internal/` import or a leaked `CrudRepository`. Both are recommendations for whoever picks up implementation — no `pom.xml` change is made by this documentation task.
+**Test tooling.** The backend uses Testcontainers for MySQL 8.4 integration tests and ArchUnit to check module boundaries. Both are test dependencies in `apps/backend/pom.xml`.
 
 ### 2.1 Why not more (or less)
 
@@ -80,8 +80,8 @@ Covers: the full role × endpoint matrix (`06-low-level-design.md` §11.1, now i
 
 | Environment | Purpose | Database | Notes |
 | --- | --- | --- | --- |
-| **Local development** | Developer-run unit/integration tests while building a module | `docker-compose.yml`'s MySQL 8.4 container | `task infra:up` / `task infra:down` |
-| **CI (per pull request)** | Automated regression run on every change | Ephemeral Testcontainers MySQL, one instance per test class/run | No CI pipeline is configured yet (no `.github/workflows/` present); this strategy assumes GitHub Actions, matching the GitHub-hosted repository, but this is an assumption to confirm with the project owner, not a fixed decision. |
+| **Local development** | Developer-run unit/integration tests while building a module | Testcontainers starts MySQL 8.4 for integration tests | Run `task backend:test` with Docker running. |
+| **CI (per pull request)** | Automated regression run on every change | One MySQL 8.4 container per test JVM and a fresh database per class | GitHub Actions runs `task backend:verify` and `task frontend:verify` in separate jobs. |
 | **Staging / pre-prod** | Manual/exploratory verification against a near-production setup before release | Dedicated MySQL instance, Flyway-migrated | Not yet provisioned — out of scope until the project reaches a deployable state. |
 
 **Environment parity principle:** every level above MySQL-in-memory-fake uses real MySQL 8 (via Testcontainers or docker-compose), because this schema relies on engine-specific behavior (`CHECK` constraints, `ENUM`, `ON DELETE SET NULL` vs. `CASCADE`) that an in-memory or different-engine substitute would not faithfully reproduce.
@@ -98,11 +98,11 @@ Covers: the full role × endpoint matrix (`06-low-level-design.md` §11.1, now i
 | Data layer slice testing | `spring-boot-starter-data-jdbc-test` | Already in `pom.xml` |
 | Security testing | `spring-boot-starter-security-test` | Already in `pom.xml` |
 | Module boundary verification | `spring-modulith-starter-test` (`ApplicationModules.verify()`) | Already in `pom.xml` |
-| Architecture / layering conformance | ArchUnit (`archunit-junit5`) | **Recommended addition** — not yet in `pom.xml` |
-| Real-database integration testing | Testcontainers (`mysql`, `junit-jupiter`) | **Recommended addition** — not yet in `pom.xml` |
+| Architecture / layering conformance | ArchUnit (`archunit-junit5`) | Configured in `apps/backend/pom.xml` |
+| Real-database integration testing | Testcontainers (`testcontainers-mysql`) | Configured in `apps/backend/pom.xml` |
 | API/contract validation against OpenAPI | Any OpenAPI-aware response validator (e.g. `atlassian-oai-validator`, or a lightweight assertion against `docs/SA-docs/openapi/openapi.yaml`) | **Recommended addition**, optional — can start as manual cross-checks against the spec, formalize later |
-| Coverage reporting | JaCoCo Maven plugin | **Recommended addition** — not yet in `pom.xml` |
-| CI orchestration | GitHub Actions | **Recommended, unconfirmed** — no pipeline exists yet |
+| Coverage reporting | JaCoCo Maven plugin | Runs during `task backend:verify` |
+| CI orchestration | GitHub Actions | Configured in `.github/workflows/ci.yml` |
 
 None of these additions are made by this documentation task; they are strategy recommendations for whoever picks up implementation.
 
