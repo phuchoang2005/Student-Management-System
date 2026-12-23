@@ -78,7 +78,7 @@ MeProfile:
   type: object
   description: |
     The calling Student's own record — the only way a Student learns their own `studentCode`, since
-    the login response carries just `{role, mustChangePassword}` and this API has no session probe.
+    the login response carries just `{role, mustChangePassword}` and session inspection omits student codes.
     Matches `StudentDetail` minus the audit timestamps, which exist for the Registrar's record-keeping.
   required: [studentCode, firstName, lastName, email, dateOfBirth]
   properties:

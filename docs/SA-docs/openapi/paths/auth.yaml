@@ -124,3 +124,31 @@ demoAccounts:
           application/json:
             schema:
               $ref: '../components/schemas/common.yaml#/Error'
+
+currentSession:
+  get:
+    operationId: currentSession
+    tags: [Auth]
+    summary: Inspect the current session
+    description: All authenticated roles can read their own session, including during a forced password change.
+    x-roles: [SYSTEM_ADMINISTRATOR, REGISTRAR, LIBRARIAN, COURSE_ADMINISTRATOR, STUDENT]
+    responses:
+      '200':
+        description: The current session principal
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, role, mustChangePassword]
+              properties:
+                username:
+                  type: string
+                role:
+                  $ref: '../components/schemas/common.yaml#/Role'
+                mustChangePassword:
+                  type: boolean
+      '401':
+        description: Revoked session
+      '403':
+        description: No authenticated session

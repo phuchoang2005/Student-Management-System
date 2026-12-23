@@ -12,13 +12,13 @@ Every diagram below reuses the same notation, defined once here so individual se
 
 **Arrow styles**
 
-| Arrow | Meaning |
-| --- | --- |
-| `->>` (solid) | Synchronous call — the caller blocks waiting for a result |
-| `-->>` (dashed) | Return / response to a synchronous call |
-| `-)` (solid, open head) | Asynchronous, fire-and-forget — used only for the two Spring Modulith domain events (`StudentDeleted`, `CourseDeleted`); the publisher does not wait |
-| `alt` / `else` | A validation gate — modeled directly from the "Alt/Exception Flows" enumerated for that UC in `use-cases.md`. A UC gets an `alt` block only where `use-cases.md` actually lists an exception flow for it — nothing is invented beyond what the BA doc specifies |
-| `par` / `and` | Two or more calls that are independent of each other (e.g., reading owned books and active enrollments) and don't need to happen in a fixed order |
+| Arrow                   | Meaning                                                                                                                                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `->>` (solid)           | Synchronous call — the caller blocks waiting for a result                                                                                                                                                                                                       |
+| `-->>` (dashed)         | Return / response to a synchronous call                                                                                                                                                                                                                         |
+| `-)` (solid, open head) | Asynchronous, fire-and-forget — used only for the two Spring Modulith domain events (`StudentDeleted`, `CourseDeleted`); the publisher does not wait                                                                                                            |
+| `alt` / `else`          | A validation gate — modeled directly from the "Alt/Exception Flows" enumerated for that UC in `use-cases.md`. A UC gets an `alt` block only where `use-cases.md` actually lists an exception flow for it — nothing is invented beyond what the BA doc specifies |
+| `par` / `and`           | Two or more calls that are independent of each other (e.g., reading owned books and active enrollments) and don't need to happen in a fixed order                                                                                                               |
 
 **Standard lifeline set**
 
@@ -26,13 +26,13 @@ Actor → `Spring Security` → `<Module>Controller` → `<Module>Service` → `
 
 **Security gate**
 
-Every request passes through the same Spring Security filter chain before reaching a controller. The full authentication/authorization gate (`alt` block, 401/403 branch) is spelled out once, on UC-1's diagram (§2.1). Every other diagram keeps a single `Security` step with a note — *"auth gate as in §2.1"* — rather than repeating the same two branches twenty times.
+Every request passes through the same Spring Security filter chain before reaching a controller. The full authentication/authorization gate (`alt` block, 401/403 branch) is spelled out once, on UC-1's diagram (§2.1). Every other diagram keeps a single `Security` step with a note — _"auth gate as in §2.1"_ — rather than repeating the same two branches twenty times.
 
 A second, narrower gate sits behind it: if the authenticated principal's account has `mustChangePassword = true`, every endpoint except Change Password (UC-22) is blocked with 403. This gate is spelled out once in [04-authentication-authorization.md](./04-authentication-authorization.md) §4 rather than repeated here.
 
 **Cross-module reads for detail/composition views (UC-16–UC-20)**
 
-`02-component-diagram.md` §2.2 graphs only the two *write-path* validation dependencies (`book`→`StudentLookup`, `enrollment`→`StudentLookup`/`CourseLookup`). The detail and composition use cases (UC-16 "my books/courses", UC-17 student detail, UC-18 book detail, UC-19 course detail, UC-20 enrollment detail) all need additional *read-path* calls across module boundaries — e.g., `StudentService` reading a student's owned books from `book`, or `CourseService` reading a course's roster from `enrollment`. These are modeled the same way as `StudentLookup`/`CourseLookup`: a narrow, read-only call into the owning module's service. `02-component-diagram.md` §2.4 flags UC-16 explicitly as this kind of "read-side composition, not a new write dependency"; the diagrams below extend that same reasoning to UC-17–UC-20 rather than inventing a different mechanism per use case.
+`02-component-diagram.md` §2.2 graphs only the two _write-path_ validation dependencies (`book`→`StudentLookup`, `enrollment`→`StudentLookup`/`CourseLookup`). The detail and composition use cases (UC-16 "my books/courses", UC-17 student detail, UC-18 book detail, UC-19 course detail, UC-20 enrollment detail) all need additional _read-path_ calls across module boundaries — e.g., `StudentService` reading a student's owned books from `book`, or `CourseService` reading a course's roster from `enrollment`. These are modeled the same way as `StudentLookup`/`CourseLookup`: a narrow, read-only call into the owning module's service. `02-component-diagram.md` §2.4 flags UC-16 explicitly as this kind of "read-side composition, not a new write dependency"; the diagrams below extend that same reasoning to UC-17–UC-20 rather than inventing a different mechanism per use case.
 
 ---
 
@@ -207,14 +207,14 @@ sequenceDiagram
 
 ### 2.5 UC-17: View Student Detail
 
-An actor with student read access selects one student to see their record. **Which *related* data they then see depends on their role**, and each side is fetched separately rather than embedded in this response:
+An actor with student read access selects one student to see their record. **Which _related_ data they then see depends on their role**, and each side is fetched separately rather than embedded in this response:
 
-| Viewer | Related data | Endpoint |
-| --- | --- | --- |
-| Librarian | the books that student is holding | `GET /api/v1/books?ownerStudentCode={code}` (§3.5) |
+| Viewer                          | Related data                            | Endpoint                                            |
+| ------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| Librarian                       | the books that student is holding       | `GET /api/v1/books?ownerStudentCode={code}` (§3.5)  |
 | Registrar, Course Administrator | the courses that student is enrolled in | `GET /api/v1/enrollments?studentCode={code}` (§5.4) |
 
-This is the change from an earlier version of this diagram, which showed `StudentService.getDetail` composing both collections in a `par` block. Embedding them made every reader of a student record a reader of *both* sides of it — a Librarian would receive a course list, a Course Administrator a book list — which `02-component-diagram.md` §4's per-resource read grants explicitly deny. Each collection is also independently paged, which an embedded list cannot be. `student` consequently makes **no** outbound cross-module calls at all (`06-low-level-design.md` §4), which is what its "reference module, no outbound dependencies" description always claimed.
+This is the change from an earlier version of this diagram, which showed `StudentService.getDetail` composing both collections in a `par` block. Embedding them made every reader of a student record a reader of _both_ sides of it — a Librarian would receive a course list, a Course Administrator a book list — which `02-component-diagram.md` §4's per-resource read grants explicitly deny. Each collection is also independently paged, which an embedded list cannot be. `student` consequently makes **no** outbound cross-module calls at all (`06-low-level-design.md` §4), which is what its "reference module, no outbound dependencies" description always claimed.
 
 ```mermaid
 sequenceDiagram
@@ -607,7 +607,7 @@ Registrar, Course Administrator, or a Student (via UC-16) selects one course to 
 
 **The roster is not part of this response.** It is its own read — `GET /api/v1/enrollments?courseCode={code}` (§5.4) — granted to the Registrar and Course Administrator but not to a Student browsing the catalogue. Embedding it, as an earlier version of this diagram did, would have handed a Student the names and email addresses of everyone else taking a course as a side effect of opening it.
 
-**The enrolled-student *count* is**, however (`api-specification.md` §5 decision #11). "How many" is not "who": the count is what the catalogue view needs and it names nobody, so it is safe on exactly the response the roster is kept off. It is fetched by a second query in the same read-only transaction.
+**The enrolled-student _count_ is**, however (`api-specification.md` §5 decision #11). "How many" is not "who": the count is what the catalogue view needs and it names nobody, so it is safe on exactly the response the roster is kept off. It is fetched by a second query in the same read-only transaction.
 
 That query reads the `enrollments` table directly from `course`'s own JDBC adapter rather than through a call into `enrollment`, so `course` still calls no other module — the coupling is at the schema, not in the module graph, and it has to be: `enrollment` depends on `course`, so the reverse Java edge would close a cycle (`02-component-diagram.md` §2.2).
 
@@ -650,7 +650,7 @@ Owns UC-11, UC-12, UC-20.
 
 ### 5.1 UC-11: Enroll Student in Course
 
-Registrar enrolls a student in a course, naming them by **student code** — the surrogate `students.id` is never supplied by a caller (`api-specification.md` §5 decision #9). `StudentLookup.idOf` does double duty here: resolving the code to the id the `enrollments.student_id` FK needs *is* the Enrollment.3 existence check, so the ordering below is unchanged from when this step was a bare existence test. Student self-service enrollment is out of scope. Both cross-module existence checks run before the duplicate-enrollment check.
+Registrar enrolls a student in a course, naming them by **student code** — the surrogate `students.id` is never supplied by a caller (`api-specification.md` §5 decision #9). `StudentLookup.idOf` does double duty here: resolving the code to the id the `enrollments.student_id` FK needs _is_ the Enrollment.3 existence check, so the ordering below is unchanged from when this step was a bare existence test. Student self-service enrollment is out of scope. Both cross-module existence checks run before the duplicate-enrollment check.
 
 ```mermaid
 sequenceDiagram
@@ -778,12 +778,12 @@ sequenceDiagram
 
 ### 5.4 UC-11 / UC-20 list view: enrollments by student, or by course
 
-The list both of the above are *reached from*. One endpoint, filtered from either end:
+The list both of the above are _reached from_. One endpoint, filtered from either end:
 
-| Filter | Answers | Used by |
-| --- | --- | --- |
-| `?studentCode={code}` | the courses that student is enrolled in | Registrar's Enrollments tab; the enrolled-courses section of UC-17 |
-| `?courseCode={code}` | the students enrolled in that course | the roster section of UC-19; Course Administrator's Enrollments tab |
+| Filter                | Answers                                 | Used by                                                             |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------- |
+| `?studentCode={code}` | the courses that student is enrolled in | Registrar's Enrollments tab; the enrolled-courses section of UC-17  |
+| `?courseCode={code}`  | the students enrolled in that course    | the roster section of UC-19; Course Administrator's Enrollments tab |
 
 **Exactly one filter is required.** With neither, this would enumerate every enrollment in the system, which no use case asks for; with both, the answer is a single enrollment that §5.3 already addresses directly. Either mistake is a `400` with both field names reported, not a silently broad result.
 
@@ -857,7 +857,7 @@ sequenceDiagram
 
 Registrar enrolls one student into several courses in a single request. The per-course validations are exactly §5.1's; what this diagram exists to show is the **transaction boundary**, which is unique in this system.
 
-`EnrollmentBatchService` is a separate bean from `EnrollmentService`, and is itself **not** transactional. That is not incidental. `@Transactional` is applied by a proxy, so a loop written *inside* `EnrollmentService` calling its own `enroll` would be self-invocation — the proxy bypassed, the annotation inert, and every course sharing one transaction, which is precisely the all-or-nothing behaviour this use case exists to avoid. Going through an injected reference crosses the proxy, so each course opens and commits a transaction of its own.
+`EnrollmentBatchService` is a separate bean from `EnrollmentService`, and is itself **not** transactional. That is not incidental. `@Transactional` is applied by a proxy, so a loop written _inside_ `EnrollmentService` calling its own `enroll` would be self-invocation — the proxy bypassed, the annotation inert, and every course sharing one transaction, which is precisely the all-or-nothing behaviour this use case exists to avoid. Going through an injected reference crosses the proxy, so each course opens and commits a transaction of its own.
 
 The student check sits outside the loop and rejects the whole request: the student is the subject of the request rather than one of its items, so an unknown one leaves every course unanswerable (`api-specification.md` §5 decision #12).
 
@@ -903,7 +903,7 @@ sequenceDiagram
     end
 ```
 
-Note the two statuses that do *not* appear: no 409 and no 201. A duplicate is an outcome inside a successful response rather than a conflict, and creation is partial, so there is no single `Location` to report. A course reported `ENROLLED` is already committed and is not undone by a rejection later in the loop.
+Note the two statuses that do _not_ appear: no 409 and no 201. A duplicate is an outcome inside a successful response rather than a conflict, and creation is partial, so there is no single `Location` to report. A course reported `ENROLLED` is already committed and is not undone by a rejection later in the loop.
 
 ---
 
@@ -962,15 +962,15 @@ Owned by no single module (`02-component-diagram.md` §2.4).
 
 ### 7.1 UC-16: View Own Record, Books & Courses
 
-A Student's whole self-service surface, and the only place a Student learns their own `studentCode` — the login response carries just `{role, mustChangePassword}`, and this API has no session-probe endpoint.
+A Student's whole self-service surface, and the only place a Student learns their own `studentCode` — the login response carries just `{role, mustChangePassword}`, and session inspection omits student codes.
 
 **Three endpoints, not one composed response.** The single `GET /me/books-and-courses` this replaces had to hand-roll `booksPage`/`coursesPage`-prefixed paging parameters, because Spring Data's `PageableHandlerMethodArgumentResolver` resolves only one `page`/`size` pair per request. Splitting the collections apart lets each take an ordinary `Pageable` like every other list endpoint, and lets a Student paging their book list stop refetching their course list to do it. Each is still scoped to `principal.studentId`, never to anything the caller supplies.
 
-| Endpoint | Answers | Backed by |
-| --- | --- | --- |
-| `GET /api/v1/me/profile` | the caller's own record | `StudentLookup.profileOf` |
+| Endpoint                 | Answers                          | Backed by                        |
+| ------------------------ | -------------------------------- | -------------------------------- |
+| `GET /api/v1/me/profile` | the caller's own record          | `StudentLookup.profileOf`        |
 | `GET /api/v1/me/courses` | the courses they are enrolled in | `EnrollmentLookup.findByStudent` |
-| `GET /api/v1/me/books` | the books they are holding | `BookLookup.findByOwner` |
+| `GET /api/v1/me/books`   | the books they are holding       | `BookLookup.findByOwner`         |
 
 ```mermaid
 sequenceDiagram

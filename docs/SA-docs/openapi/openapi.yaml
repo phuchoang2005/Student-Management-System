@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Student Management System API
-  version: "1.0.0"
+  version: '1.0.0'
   description: |
     REST contract for the Student Management System — a single-deployable, backend-only
     Spring Boot / Spring Modulith application with one MySQL 8 schema
@@ -36,7 +36,7 @@ info:
     credential and is never emitted (see `../api-specification.md` §5 decisions #9 and #13).
 
     **must-change-password gate:** while `principal.mustChangePassword = true`, every
-    endpoint except `POST /auth/password` responds 403 Forbidden.
+    endpoint except GET /auth/me and POST /auth/password responds 403 Forbidden.
 
     **Error shape:** every non-2xx response uses `Error` (or `ValidationError` for 400s,
     which adds a per-field `errors` list) — Spring Boot's default error body shape.
@@ -68,6 +68,8 @@ tags:
 paths:
   /auth/login:
     $ref: './paths/auth.yaml#/login'
+  /auth/me:
+    $ref: './paths/auth.yaml#/currentSession'
   /auth/password:
     $ref: './paths/auth.yaml#/password'
   /auth/demo-accounts:

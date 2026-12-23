@@ -176,6 +176,7 @@ public class SecurityConfig {
             // managementPortFilterChain above and never reaches these rules.
             .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/actuator/**").hasRole("SYSTEM_ADMINISTRATOR")
+            .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
             .requestMatchers(HttpMethod.POST, "/api/v1/auth/password").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/v1/students/*/initial-password").hasRole("REGISTRAR")
             .requestMatchers(HttpMethod.POST, "/api/v1/students/**").hasRole("REGISTRAR")

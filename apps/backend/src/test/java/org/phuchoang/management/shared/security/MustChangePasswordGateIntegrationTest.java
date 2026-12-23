@@ -2,6 +2,7 @@ package org.phuchoang.management.shared.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
@@ -93,7 +94,14 @@ class MustChangePasswordGateIntegrationTest {
   }
 
   @Test
-  void anAccountOnItsInitialPasswordCanReachOnlyThePasswordChangeEndpoint() throws Exception {
+  void sessionInspectionRequiresALiveSession() throws Exception {
+    mockMvc.perform(get("/api/v1/auth/me")).andExpect(status().isForbidden());
+    mockMvc.perform(get("/api/v1/auth/me").session(new MockHttpSession()))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void anAccountOnItsInitialPasswordCanInspectItsSessionButCannotReadDomainData() throws Exception {
     // TC-XC-012. STUDENT has zero write endpoints anywhere in the API (TC-XC-005) -- asserting
     // a write endpoint is 403 here would be indistinguishable from ordinary RBAC denial, not gate
     // denial. Two representative otherwise-allowed reads are used instead: the general students
@@ -102,6 +110,11 @@ class MustChangePasswordGateIntegrationTest {
     String initialPassword = registerStudent("S00901", "gate.901@example.edu");
     MockHttpSession session = sessionOf(login("gate.901@example.edu", initialPassword));
 
+    mockMvc.perform(get("/api/v1/auth/me").session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(3))
+        .andExpect(jsonPath("$.role").value("STUDENT"))
+        .andExpect(jsonPath("$.mustChangePassword").value(true));
     mockMvc.perform(get("/api/v1/students").session(session)).andExpect(status().isForbidden());
     mockMvc
         .perform(get("/api/v1/me/profile").session(session))
@@ -122,12 +135,21 @@ class MustChangePasswordGateIntegrationTest {
     String initialPassword = registerStudent("S00902", "gate.902@example.edu");
     MockHttpSession session = sessionOf(login("gate.902@example.edu", initialPassword));
 
+    mockMvc.perform(get("/api/v1/auth/me").session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(3))
+        .andExpect(jsonPath("$.role").value("STUDENT"))
+        .andExpect(jsonPath("$.mustChangePassword").value(true));
     mockMvc.perform(get("/api/v1/students").session(session)).andExpect(status().isForbidden());
     mockMvc
         .perform(get("/api/v1/me/profile").session(session))
         .andExpect(status().isForbidden());
 
     changePassword(session, initialPassword, "chosenSecret1");
+    mockMvc.perform(get("/api/v1/auth/me").session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value("gate.902@example.edu"))
+        .andExpect(jsonPath("$.mustChangePassword").value(false));
 
     mockMvc.perform(get("/api/v1/students").session(session)).andExpect(status().isOk());
     mockMvc.perform(get("/api/v1/me/profile").session(session)).andExpect(status().isOk());

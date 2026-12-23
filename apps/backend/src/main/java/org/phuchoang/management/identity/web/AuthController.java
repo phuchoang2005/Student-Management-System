@@ -12,13 +12,14 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Hosts {@code changePassword} only — {@code POST /api/v1/auth/login} never reaches a controller,
+ * Hosts session inspection and password changes — {@code POST /api/v1/auth/login} never reaches a controller,
  * it is handled entirely inside the authentication filter chain (06-low-level-design.md §8.5).
  * {@code viewStudentInitialPassword} lives on {@code StudentController} instead; see {@link
  * org.phuchoang.management.identity.InitialPasswordLookup} for why.
@@ -41,6 +42,14 @@ public class AuthController {
   public AuthController(IdentityService identityService, AuthMapper mapper) {
     this.identityService = identityService;
     this.mapper = mapper;
+  }
+
+  public record SessionInfo(String username, String role, boolean mustChangePassword) {}
+
+  @GetMapping("/me")
+  public SessionInfo currentSession(Authentication authentication) {
+    AuthenticatedPrincipal principal = (AuthenticatedPrincipal) authentication.getPrincipal();
+    return new SessionInfo(principal.username(), principal.role(), principal.mustChangePassword());
   }
 
   @PostMapping("/password")

@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * The gate 04-authentication-authorization.md §4.2 specifies: 403 while {@code
- * principal.mustChangePassword} is true, unless the request is the Change Password endpoint itself
+ * principal.mustChangePassword} is true, except for session inspection and password changes
  * (06-low-level-design.md §11.3). Sits after authorization in the chain, so a request has already
  * been authenticated before this runs.
  *
@@ -35,7 +35,8 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
     if (auth != null
         && auth.getPrincipal() instanceof AuthenticatedPrincipal principal
         && principal.mustChangePassword()
-        && !CHANGE_PASSWORD_PATH.equals(request.getRequestURI())) {
+        && !CHANGE_PASSWORD_PATH.equals(request.getRequestURI())
+        && !("GET".equals(request.getMethod()) && "/api/v1/auth/me".equals(request.getRequestURI()))) {
       response.setStatus(HttpServletResponse.SC_FORBIDDEN);
       return;
     }

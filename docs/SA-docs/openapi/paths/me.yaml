@@ -8,7 +8,7 @@ profile:
       `principal.studentId` — there is no parameter to substitute.
 
       This is the only way a Student learns their own `studentCode`: the login response carries just
-      `{role, mustChangePassword}`, and this API has no session-probe endpoint. `404` when the record
+      `{role, mustChangePassword}`, and session inspection omits student codes. `404` when the record
       was removed mid-session, since the session principal outlives the row.
     x-roles: [STUDENT]
     responses:
