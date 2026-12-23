@@ -26,12 +26,11 @@ test('full product walkthrough', async ({ page }) => {
   // ------------------------------------------------------------------------------------------
   await loginAs(page, 'COURSE_ADMINISTRATOR');
   await navTo(page, 'Courses');
-  await expect(page.getByRole('table')).toBeVisible();
-  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('button', { name: 'Create course' }).first().click();
   await page.locator('input[name="courseCode"]').fill(courseCode);
   await page.locator('input[name="name"]').fill('Intro to Systems Design');
   await page.locator('input[name="credits"]').fill('4');
-  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('dialog', { name: 'Create course' }).waitFor({ state: 'hidden' });
   // The dev database already carries a large benchmark dataset, so the fresh course can land on
   // any page of the unfiltered list — search for it by code instead of assuming it's on page one.
@@ -48,14 +47,13 @@ test('full product walkthrough', async ({ page }) => {
   // ------------------------------------------------------------------------------------------
   await loginAs(page, 'REGISTRAR');
   await navTo(page, 'Students');
-  await expect(page.getByRole('table')).toBeVisible();
-  await page.getByRole('button', { name: 'Register student' }).click();
+  await page.getByRole('button', { name: 'Register student' }).first().click();
   await page.locator('input[name="studentCode"]').fill(studentCode);
   await page.locator('input[name="firstName"]').fill('Alex');
   await page.locator('input[name="lastName"]').fill('Rivera');
   await page.locator('input[name="email"]').fill(`alex.rivera.${stamp}@example.com`);
   await page.locator('input[name="dateOfBirth"]').fill('2001-04-12');
-  await page.getByRole('button', { name: 'Register' }).click();
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
   await expect(page.getByText('Student registered')).toBeVisible();
   await beat(page, 1500);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -99,12 +97,11 @@ test('full product walkthrough', async ({ page }) => {
   // ------------------------------------------------------------------------------------------
   await loginAs(page, 'LIBRARIAN');
   await navTo(page, 'Books');
-  await expect(page.getByRole('table')).toBeVisible();
-  await page.getByRole('button', { name: 'Add book' }).click();
+  await page.getByRole('button', { name: 'Add book' }).first().click();
   await page.locator('input[name="isbn"]').fill(isbn);
   await page.locator('input[name="title"]').fill('Designing Data-Intensive Systems');
   await page.locator('input[name="author"]').fill('Sam Okafor');
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add book' }).waitFor({ state: 'hidden' });
   await page.getByPlaceholder('Search books…').fill(isbn);
   await expect(page.getByText(isbn).first()).toBeVisible();
@@ -138,7 +135,7 @@ test('full product walkthrough', async ({ page }) => {
   await usernameField.click();
   await usernameField.pressSequentially(staffUsername, { delay: 40 });
   await page.locator('select[name="role"]').selectOption('LIBRARIAN');
-  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByText('Account created — password shown once')).toBeVisible();
   await beat(page, 1500);
   // Staff accounts has no search box, and the dataset already has many rows with the new one
