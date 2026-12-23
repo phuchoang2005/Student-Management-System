@@ -9,11 +9,7 @@
  */
 
 export type Role =
-  | 'REGISTRAR'
-  | 'LIBRARIAN'
-  | 'COURSE_ADMINISTRATOR'
-  | 'STUDENT'
-  | 'SYSTEM_ADMINISTRATOR';
+  'REGISTRAR' | 'LIBRARIAN' | 'COURSE_ADMINISTRATOR' | 'STUDENT' | 'SYSTEM_ADMINISTRATOR';
 
 /** The `PageResponse<T>` envelope every list endpoint returns. `page` is 0-based. */
 export interface Page<T> {
@@ -28,11 +24,15 @@ export interface Page<T> {
  * The cursor-pagination envelope every converted list endpoint returns (PM-045). `nextCursor` is
  * `null` exactly when there is no further page — there is no `totalPages`/`totalElements` here,
  * since no use case ever promised a page count (non-functional-requirements.md §3.1). Staff
- * accounts is the one remaining `Page<T>`-based listing; see `usePagedResource`/`Pagination`.
+ * accounts is the one remaining `Page<T>`-based listing; see `Pagination`.
  */
 export interface CursorPage<T> {
   content: T[];
   nextCursor: string | null;
+}
+
+export interface Session extends LoginResponse {
+  username: string;
 }
 
 export interface LoginResponse {
@@ -166,10 +166,7 @@ export interface Enrollment {
 
 /** One course's outcome in a batch enrollment. `ENROLLED` is the only success. */
 export type BatchEnrollmentStatus =
-  | 'ENROLLED'
-  | 'UNKNOWN_COURSE'
-  | 'ALREADY_ENROLLED'
-  | 'INVALID_COURSE_CODE';
+  'ENROLLED' | 'UNKNOWN_COURSE' | 'ALREADY_ENROLLED' | 'INVALID_COURSE_CODE';
 
 export interface BatchEnrollmentResult {
   courseCode: string;
