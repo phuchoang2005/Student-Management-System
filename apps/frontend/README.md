@@ -19,20 +19,13 @@ task dev
 
 Then open <http://localhost:3001>. The login page lists the seeded demo accounts live.
 
-`BACKEND_ORIGIN` overrides the proxy target if the API is not on `localhost:8080`.
+`BACKEND_ORIGIN` sets the Spring origin for server-side requests. It defaults to `http://localhost:8080`. Serve production over HTTPS for the Secure session cookie.
 
-## Two constraints that shape the whole app
+## Rendering and sessions
 
-**Same-origin or nothing.** Auth is a `JSESSIONID` session cookie and `SecurityConfig` registers no
-CORS configuration at all. A browser on `:3001` calling `:8080` directly would have its preflight
-rejected and its cookie dropped, so `next.config.ts` rewrites `/api/*` and `/logout` to the backend
-and every request stays same-origin. Adding CORS to the backend for a demo's sake was the rejected
-alternative.
+Server Components read `GET /api/v1/auth/me` with the HttpOnly `JSESSIONID` cookie. Spring provides the username, role and password-change requirement. A missing session redirects to `/login`. A temporary password restricts navigation to `/change-password`.
 
-**`403` is ambiguous.** Anonymous, wrong-role, and must-change-password all produce a `403`, and two
-of the three carry no body — the client cannot ask the server "who am I?". So `AuthContext` stores
-the login response in `sessionStorage`, `permissions.ts` mirrors the server's rules, and a `403` is
-resolved against local state rather than decoded.
+Pages load uncached data from Spring. Search, selection and pagination use URL parameters. Server Actions submit changes, return field errors and revalidate affected routes. The command palette and dialog pickers use authenticated GET handlers under `/lookup`. Only recent records use per-user session storage.
 
 ## Business keys, not ids
 
@@ -43,36 +36,21 @@ its own; it comes from the listing and is never typed.
 
 ## Layout
 
-```
-src/
-├── app/
-│   ├── layout.tsx  providers.tsx  page.tsx     # shell, client providers, per-role landing redirect
-│   ├── login/  (app)/change-password/
-│   └── (app)/                                  # everything behind RequireAuth + AppShell
-│       ├── students/  students/[code]/
-│       ├── books/     books/[isbn]/
-│       ├── courses/   courses/[code]/
-│       ├── enrollments/
-│       └── staff-accounts/
-├── components/                                 # DataTable, Pagination, dialogs, form field, shell
-├── lib/api/     { client, endpoints, types }   # the contract, in one place
-├── lib/auth/    { AuthContext, RequireAuth, permissions }
-├── lib/hooks/   { usePagedResource, useAsyncAction, useResource }
-└── theme/system.ts
-```
-
-`lib/api/endpoints.ts` *is* the client-side copy of the contract — when the backend changes, exactly
-that file moves.
+- `src/app` contains server pages, interactive views and lookup handlers.
+- `src/lib/api` contains typed endpoints, the server transport and browser lookup functions.
+- `src/lib/auth` resolves sessions and defines permissions.
+- `src/lib/actions` contains the mutation entry points.
+- `src/components` contains reusable Chakra UI components.
 
 ## What each role sees
 
-| | Students | Books | Courses | Enrollments |
-| --- | --- | --- | --- | --- |
-| **Registrar** | roll + CRUD; a student shows their enrolled courses | — | catalogue; a course shows its roster | look up by student code; enroll / end |
-| **Librarian** | roll with search + pagination; a student shows their books on loan | full CRUD, assign / release | — | — |
-| **Course Administrator** | no tab — reached only through a roster | — | catalogue + CRUD; a course shows its roster | course → roster → student profile |
-| **Student** | own record, shown directly | own books | enrolled courses only | — |
-| **System Administrator** | — | — | — | — (staff accounts only) |
+|                          | Students                                                           | Books                       | Courses                                     | Enrollments                           |
+| ------------------------ | ------------------------------------------------------------------ | --------------------------- | ------------------------------------------- | ------------------------------------- |
+| **Registrar**            | roll + CRUD; a student shows their enrolled courses                | —                           | catalogue; a course shows its roster        | look up by student code; enroll / end |
+| **Librarian**            | roll with search + pagination; a student shows their books on loan | full CRUD, assign / release | —                                           | —                                     |
+| **Course Administrator** | no tab — reached only through a roster                             | —                           | catalogue + CRUD; a course shows its roster | course → roster → student profile     |
+| **Student**              | own record, shown directly                                         | own books                   | enrolled courses only                       | —                                     |
+| **System Administrator** | —                                                                  | —                           | —                                           | — (staff accounts only)               |
 
 The sidebar is rendered from the same list the route guards consult, so what a role can see and
 what it can reach never drift apart. The server enforces all of it independently.
@@ -84,9 +62,7 @@ npm run typecheck   # tsc --noEmit
 npm run build       # production build
 ```
 
-There are no automated frontend tests: the backend carries the test burden
-([`docs/Testing/`](../../docs/Testing/)), and duplicating it here buys nothing for a demo. The
-verification checklist in the frontend strategy doc is the manual counterpart.
+Run `npm run test:e2e` from `apps/frontend` against a running demo instance with a disposable database. The suite creates records and revokes its own test session. Set `BACKEND_ORIGIN` for the pagination fixture if Spring runs on a different origin. The Playwright commands default to `http://localhost:3001`. Set `PLAYWRIGHT_BASE_URL` to test another origin, such as `http://localhost:3000` for `npm start`.
 
 `npm run lint` is currently dead — `next lint` was removed in Next.js 16 and this project has no
 ESLint config or dependency. `npm run typecheck` and `npm run build` are the real gates.

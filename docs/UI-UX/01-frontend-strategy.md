@@ -4,7 +4,7 @@ UI-UX Documentation — Part 1 of 1.
 
 A build strategy for a **demo-grade frontend** over the completed backend in [`apps/backend/`](../../apps/backend/). It introduces no new business rules: every screen below maps onto a use case already specified in [BA-docs/use-cases.md](../BA-docs/use-cases.md) and an endpoint already implemented and covered by tests.
 
-Unlike [SA-docs/api-specification.md](../SA-docs/api-specification.md), which was hand-authored *before* any backend existed, this document is derived **from the shipped source**. Where the running code and the specification differ, the code is treated as authoritative and the difference is called out explicitly (§4).
+Unlike [SA-docs/api-specification.md](../SA-docs/api-specification.md), which was hand-authored _before_ any backend existed, this document is derived **from the shipped source**. Where the running code and the specification differ, the code is treated as authoritative and the difference is called out explicitly (§4).
 
 ---
 
@@ -12,7 +12,7 @@ Unlike [SA-docs/api-specification.md](../SA-docs/api-specification.md), which wa
 
 ### 1.1 Why a frontend at all
 
-The backend is feature-complete — RBAC and the must-change-password gate enforced and integration-tested. None of that is *visible*. The purpose of this frontend is to make the finished system demonstrable: a person sits down, logs in as each of the 5 roles in turn, and walks the use cases end to end in a browser.
+The backend is feature-complete — RBAC and the must-change-password gate enforced and integration-tested. None of that is _visible_. The purpose of this frontend is to make the finished system demonstrable: a person sits down, logs in as each of the 5 roles in turn, and walks the use cases end to end in a browser.
 
 That is the whole goal. It is **not** a production UI, and the strategy below trades polish for coverage deliberately.
 
@@ -27,13 +27,11 @@ That is the whole goal. It is **not** a production UI, and the strategy below tr
 
 Named explicitly so their absence reads as a decision, not an oversight:
 
-| Excluded | Why |
-| --- | --- |
-| Automated frontend tests | The backend already carries the test burden ([Testing/](../Testing/)); duplicating it here buys nothing for a demo. §12 is the manual counterpart. |
-| Server-side rendering of data | The session lives in a browser cookie and the app is a client-rendered SPA behind Next's router. Next is used for its routing, dev server, and rewrite proxy, not for RSC data fetching. |
-| Production deployment | The demo runs on `next dev`. |
+| Excluded                         | Why                                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production deployment            | The demo runs on `next dev`.                                                                                                                                     |
 | i18n, formal accessibility audit | Not on the demo path — though Chakra's primitives carry keyboard and ARIA behaviour by default, and every table row that acts as a link is keyboard-activatable. |
-| Optimistic-locking UI (PM-012) | The backend implements it, but no endpoint surfaces a version token to the client. |
+| Optimistic-locking UI (PM-012)   | The backend implements it, but no endpoint surfaces a version token to the client.                                                                               |
 
 ---
 
@@ -41,15 +39,15 @@ Named explicitly so their absence reads as a decision, not an oversight:
 
 ### 2.1 The choice
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 16, App Router |
-| Language | TypeScript 5.9 (strict) |
-| UI | React 19 + Chakra UI v3 |
-| Styling | Emotion (via Chakra) + an SSR style registry — §7.5 |
-| Theming | `next-themes`, `attribute="class"`, following the OS |
+| Layer         | Choice                                                  |
+| ------------- | ------------------------------------------------------- |
+| Framework     | Next.js 16, App Router                                  |
+| Language      | TypeScript 5.9 (strict)                                 |
+| UI            | React 19 + Chakra UI v3                                 |
+| Styling       | Emotion (via Chakra) + an SSR style registry — §7.5     |
+| Theming       | `next-themes`, `attribute="class"`, following the OS    |
 | Data fetching | Native `fetch`, wrapped once in `src/lib/api/client.ts` |
-| State | React Context (`AuthContext`) + local component state |
+| State         | Server session, URL parameters and local React state    |
 
 ### 2.2 Why TypeScript, and why a component library
 
@@ -57,11 +55,11 @@ Both are reversals of an earlier version of this document, which specified plain
 
 **TypeScript** earns its place because of §2.4: this API is addressed entirely by business keys, and the single most valuable compile-time guarantee here is that a `studentCode` is never confused with an id, or a `courseCode` with an ISBN. `src/lib/api/types.ts` transcribes the response DTOs, and the absence of an `id` field on those types is what makes "the UI cannot use a database id" a fact the compiler checks rather than a convention a reviewer has to spot.
 
-**Chakra UI** earns its place because the screens are no longer just tables and forms. The role rework gave several screens *two* shapes (`/students` renders a profile for a Student and a searchable roll for staff; `/enrollments` is a code lookup for a Registrar and a drill-down for a Course Administrator), and every detail screen now composes a record card with one or two independently paged related tables. Hand-rolling dialogs, focus management, and a coherent light/dark palette across that surface is more work than adopting primitives that already have them — the earlier argument ("roughly a dozen components, none of them novel") stopped being true.
+**Chakra UI** earns its place because the screens are no longer just tables and forms. The role rework gave several screens _two_ shapes (`/students` renders a profile for a Student and a searchable roll for staff; `/enrollments` is a code lookup for a Registrar and a drill-down for a Course Administrator), and every detail screen now composes a record card with one or two independently paged related tables. Hand-rolling dialogs, focus management, and a coherent light/dark palette across that surface is more work than adopting primitives that already have them — the earlier argument ("roughly a dozen components, none of them novel") stopped being true.
 
-### 2.3 Why React state and not a data library
+### 2.3 Data and state
 
-Every screen follows one of two patterns: *fetch a page and render it*, or *submit a form and show the result*. Three hooks (`usePagedResource`, `useResource`, `useAsyncAction`, §7.3) cover both. There is no cache-invalidation problem worth a library here — after any write, the list simply refetches.
+Server Components load page data. Server Actions submit writes. Local React state manages dialogs, form inputs and interactive controls. Route parameters preserve searches and selected records.
 
 ### 2.4 Business keys, not ids
 
@@ -81,16 +79,17 @@ Derived from the controllers in `apps/backend/src/main/java/org/phuchoang/manage
 
 ### 3.1 Identity — `identity/web/`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `POST` | `/auth/login` | public | `{username, password}` | `200 {role, mustChangePassword}` · `401 Error` |
-| `POST` | `/auth/password` | any authenticated | `{currentPassword, newPassword, retypeNewPassword}` | `200` (no body) |
-| `GET` | `/auth/demo-accounts` | public | — | `200 [{role, username, password}]` |
-| `GET` | `/staff-accounts?page&size` | `SYSTEM_ADMINISTRATOR` | — | `200 PageResponse<StaffAccountSummary>` |
-| `POST` | `/staff-accounts` | `SYSTEM_ADMINISTRATOR` | `{username, role}` | `201 {username, role, initialPassword}` |
-| `PATCH` | `/staff-accounts/{id}/status` | `SYSTEM_ADMINISTRATOR` | `{enabled}` | `200 {username, enabled}` |
-| `GET` | `/sessions` | `SYSTEM_ADMINISTRATOR` | — | `200 ActiveSession[]` — **a bare array, not a `PageResponse`** |
-| `DELETE` | `/sessions/{handle}` | `SYSTEM_ADMINISTRATOR` | — | `204` · `400` own session · `404` gone |
+| Method   | Path                          | Roles                  | Request                                             | Response                                                       |
+| -------- | ----------------------------- | ---------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
+| GET      | /auth/me                      | any authenticated      | —                                                   | 200 {username, role, mustChangePassword}                       |
+| `POST`   | `/auth/login`                 | public                 | `{username, password}`                              | `200 {role, mustChangePassword}` · `401 Error`                 |
+| `POST`   | `/auth/password`              | any authenticated      | `{currentPassword, newPassword, retypeNewPassword}` | `200` (no body)                                                |
+| `GET`    | `/auth/demo-accounts`         | public                 | —                                                   | `200 [{role, username, password}]`                             |
+| `GET`    | `/staff-accounts?page&size`   | `SYSTEM_ADMINISTRATOR` | —                                                   | `200 PageResponse<StaffAccountSummary>`                        |
+| `POST`   | `/staff-accounts`             | `SYSTEM_ADMINISTRATOR` | `{username, role}`                                  | `201 {username, role, initialPassword}`                        |
+| `PATCH`  | `/staff-accounts/{id}/status` | `SYSTEM_ADMINISTRATOR` | `{enabled}`                                         | `200 {username, enabled}`                                      |
+| `GET`    | `/sessions`                   | `SYSTEM_ADMINISTRATOR` | —                                                   | `200 ActiveSession[]` — **a bare array, not a `PageResponse`** |
+| `DELETE` | `/sessions/{handle}`          | `SYSTEM_ADMINISTRATOR` | —                                                   | `204` · `400` own session · `404` gone                         |
 
 `role` on staff creation must be one of `REGISTRAR`, `LIBRARIAN`, `COURSE_ADMINISTRATOR`.
 
@@ -100,22 +99,21 @@ Derived from the controllers in `apps/backend/src/main/java/org/phuchoang/manage
   replayable credential. Treat the handle as an opaque address and never display it as if it
   identified the user.
 - **`/sessions` is the one list endpoint with no `PageResponse`.** The source is an in-memory
-  snapshot with no stable ordering to offset into, so `usePagedResource` does not apply here; use
-  `useResource` and render the array.
+  snapshot rendered directly by the sessions page.
 - **Revocation is deferred.** `204` means the session is flagged; its holder is turned away on their
-  *next* request. Do not tell the user the person has been signed out — tell them the session has
+  _next_ request. Do not tell the user the person has been signed out — tell them the session has
   been ended.
 
 ### 3.2 Student — `student/web/StudentController.java`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/students?query&page&size` | `REGISTRAR`, `LIBRARIAN`, `COURSE_ADMINISTRATOR`, `STUDENT`¹ | — | `200 PageResponse<StudentSummary>` |
-| `GET` | `/students/{code}` | same | — | `200 StudentDetail` |
-| `GET` | `/students/{code}/initial-password` | `REGISTRAR` | — | `200 {username, initialPassword}` · `404` once changed |
-| `POST` | `/students` | `REGISTRAR` | `{studentCode, firstName, lastName, email, dateOfBirth}` | `201 StudentRegistration` (**includes `username` + one-time `initialPassword`**) |
-| `PUT` | `/students/{code}` | `REGISTRAR` | `{firstName, lastName, email, dateOfBirth}` | `200 StudentResponse` |
-| `DELETE` | `/students/{code}` | `REGISTRAR` | — | `204` |
+| Method   | Path                                | Roles                                                        | Request                                                  | Response                                                                         |
+| -------- | ----------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/students?query&page&size`         | `REGISTRAR`, `LIBRARIAN`, `COURSE_ADMINISTRATOR`, `STUDENT`¹ | —                                                        | `200 PageResponse<StudentSummary>`                                               |
+| `GET`    | `/students/{code}`                  | same                                                         | —                                                        | `200 StudentDetail`                                                              |
+| `GET`    | `/students/{code}/initial-password` | `REGISTRAR`                                                  | —                                                        | `200 {username, initialPassword}` · `404` once changed                           |
+| `POST`   | `/students`                         | `REGISTRAR`                                                  | `{studentCode, firstName, lastName, email, dateOfBirth}` | `201 StudentRegistration` (**includes `username` + one-time `initialPassword`**) |
+| `PUT`    | `/students/{code}`                  | `REGISTRAR`                                                  | `{firstName, lastName, email, dateOfBirth}`              | `200 StudentResponse`                                                            |
+| `DELETE` | `/students/{code}`                  | `REGISTRAR`                                                  | —                                                        | `204`                                                                            |
 
 `StudentSummary` = `{studentCode, firstName, lastName, email}`.
 `StudentDetail` = summary + `{dateOfBirth, createdAt, updatedAt}` — **no `books`/`courses` fields**; see §4.4.
@@ -124,26 +122,26 @@ Derived from the controllers in `apps/backend/src/main/java/org/phuchoang/manage
 
 ### 3.3 Book — `book/web/BookController.java`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/books?query&ownerStudentCode&page&size` | `LIBRARIAN`, `STUDENT` | — | `200 PageResponse<BookSummary>` |
-| `GET` | `/books/{isbn}` | `LIBRARIAN`, `STUDENT` | — | `200 BookDetail` |
-| `POST` | `/books` | `LIBRARIAN` | `{isbn, title, author, publishedDate?, ownerStudentCode?}` | `201 BookResponse` |
-| `PATCH` | `/books/{isbn}/owner` | `LIBRARIAN` | `{studentCode}` | `200 BookResponse` |
-| `DELETE` | `/books/{isbn}/owner` | `LIBRARIAN` | — | `200 BookResponse` (idempotent, `ownerStudentCode: null`) |
-| `DELETE` | `/books/{isbn}` | `LIBRARIAN` | — | `204` |
+| Method   | Path                                      | Roles                  | Request                                                    | Response                                                  |
+| -------- | ----------------------------------------- | ---------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| `GET`    | `/books?query&ownerStudentCode&page&size` | `LIBRARIAN`, `STUDENT` | —                                                          | `200 PageResponse<BookSummary>`                           |
+| `GET`    | `/books/{isbn}`                           | `LIBRARIAN`, `STUDENT` | —                                                          | `200 BookDetail`                                          |
+| `POST`   | `/books`                                  | `LIBRARIAN`            | `{isbn, title, author, publishedDate?, ownerStudentCode?}` | `201 BookResponse`                                        |
+| `PATCH`  | `/books/{isbn}/owner`                     | `LIBRARIAN`            | `{studentCode}`                                            | `200 BookResponse`                                        |
+| `DELETE` | `/books/{isbn}/owner`                     | `LIBRARIAN`            | —                                                          | `200 BookResponse` (idempotent, `ownerStudentCode: null`) |
+| `DELETE` | `/books/{isbn}`                           | `LIBRARIAN`            | —                                                          | `204`                                                     |
 
 `ownerStudentCode` is a **student code**, never a numeric id. `BookDetail.owner` is `null` when unowned, otherwise `{studentCode, firstName, lastName, email}`.
 
 ### 3.4 Course — `course/web/CourseController.java`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/courses?query&page&size` | `REGISTRAR`, `COURSE_ADMINISTRATOR`, `STUDENT` | — | `200 PageResponse<CourseSummary>` |
-| `GET` | `/courses/{code}` | same | — | `200 CourseDetail` |
-| `POST` | `/courses` | `COURSE_ADMINISTRATOR` | `{courseCode, name, description?, credits}` | `201 CourseResponse` |
-| `PUT` | `/courses/{code}` | `COURSE_ADMINISTRATOR` | `{name, description?, credits}` | `200 CourseResponse` |
-| `DELETE` | `/courses/{code}` | `COURSE_ADMINISTRATOR` | — | `204` |
+| Method   | Path                       | Roles                                          | Request                                     | Response                          |
+| -------- | -------------------------- | ---------------------------------------------- | ------------------------------------------- | --------------------------------- |
+| `GET`    | `/courses?query&page&size` | `REGISTRAR`, `COURSE_ADMINISTRATOR`, `STUDENT` | —                                           | `200 PageResponse<CourseSummary>` |
+| `GET`    | `/courses/{code}`          | same                                           | —                                           | `200 CourseDetail`                |
+| `POST`   | `/courses`                 | `COURSE_ADMINISTRATOR`                         | `{courseCode, name, description?, credits}` | `201 CourseResponse`              |
+| `PUT`    | `/courses/{code}`          | `COURSE_ADMINISTRATOR`                         | `{name, description?, credits}`             | `200 CourseResponse`              |
+| `DELETE` | `/courses/{code}`          | `COURSE_ADMINISTRATOR`                         | —                                           | `204`                             |
 
 `courseCode` is immutable — `PUT` does not accept it. `CourseDetail` has **no `roster` field**; see §4.4.
 
@@ -153,22 +151,22 @@ needs the new value should refetch rather than read it off the write response.
 
 ### 3.5 Enrollment — `enrollment/web/EnrollmentController.java`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/enrollments?studentCode\|courseCode&page&size` | `REGISTRAR`, `COURSE_ADMINISTRATOR` | — | `200 PageResponse<EnrollmentDetail>` |
-| `POST` | `/enrollments` | `REGISTRAR` | `{studentCode, courseCode}` | `201 {studentCode, courseCode, enrolledAt}` |
-| `GET` | `/enrollments/{studentCode}/{courseCode}` | `REGISTRAR`, `COURSE_ADMINISTRATOR` | — | `200 {student, course, enrolledAt}` |
-| `DELETE` | `/enrollments/{studentCode}/{courseCode}` | `REGISTRAR` | — | `204` |
-| `POST` | `/enrollments/batch` | `REGISTRAR` | `{studentCode, courseCodes[]}` | `200 {studentCode, requested, enrolled, failed, results[]}` |
+| Method   | Path                                             | Roles                               | Request                        | Response                                                    |
+| -------- | ------------------------------------------------ | ----------------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| `GET`    | `/enrollments?studentCode\|courseCode&page&size` | `REGISTRAR`, `COURSE_ADMINISTRATOR` | —                              | `200 PageResponse<EnrollmentDetail>`                        |
+| `POST`   | `/enrollments`                                   | `REGISTRAR`                         | `{studentCode, courseCode}`    | `201 {studentCode, courseCode, enrolledAt}`                 |
+| `GET`    | `/enrollments/{studentCode}/{courseCode}`        | `REGISTRAR`, `COURSE_ADMINISTRATOR` | —                              | `200 {student, course, enrolledAt}`                         |
+| `DELETE` | `/enrollments/{studentCode}/{courseCode}`        | `REGISTRAR`                         | —                              | `204`                                                       |
+| `POST`   | `/enrollments/batch`                             | `REGISTRAR`                         | `{studentCode, courseCodes[]}` | `200 {studentCode, requested, enrolled, failed, results[]}` |
 
 **The batch endpoint answers `200` even when courses were rejected** — check `enrolled`/`failed`, not
 the status code. Each `results[]` entry is `{courseCode, status, enrolledAt?, message?}` where
 `status` is `ENROLLED`, `UNKNOWN_COURSE`, `ALREADY_ENROLLED`, or `INVALID_COURSE_CODE`. Only an
-unknown *student* is a `400`, because it makes every course unanswerable.
+unknown _student_ is a `400`, because it makes every course unanswerable.
 
 Two consequences for the UI. The courses reported `ENROLLED` are already committed and are not undone
 by a later rejection, so the summary can be trusted and the list refetched immediately. And
-`requested` counts *distinct* courses — a repeated code is collapsed — so it can be below the number
+`requested` counts _distinct_ courses — a repeated code is collapsed — so it can be below the number
 the user selected.
 
 Keyed by the **student code + course code pair**. The list endpoint requires **exactly one** filter — neither or both is a `400`, which is deliberate: with neither it would enumerate every enrollment in the system, and with both the answer is the single enrollment the item endpoint already addresses.
@@ -177,13 +175,13 @@ Both filter directions return the same row shape, which is what lets one screen 
 
 ### 3.6 Self-service — `me/web/MeController.java`
 
-| Method | Path | Roles | Request | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/me/profile` | `STUDENT` | — | `200 {studentCode, firstName, lastName, email, dateOfBirth}` |
-| `GET` | `/me/courses?page&size` | `STUDENT` | — | `200 PageResponse<CourseSummary>` |
-| `GET` | `/me/books?page&size` | `STUDENT` | — | `200 PageResponse<BookSummary>` |
+| Method | Path                    | Roles     | Request | Response                                                     |
+| ------ | ----------------------- | --------- | ------- | ------------------------------------------------------------ |
+| `GET`  | `/me/profile`           | `STUDENT` | —       | `200 {studentCode, firstName, lastName, email, dateOfBirth}` |
+| `GET`  | `/me/courses?page&size` | `STUDENT` | —       | `200 PageResponse<CourseSummary>`                            |
+| `GET`  | `/me/books?page&size`   | `STUDENT` | —       | `200 PageResponse<BookSummary>`                              |
 
-`/me/profile` is the **only** way a Student learns their own `studentCode`: the login response carries just `{role, mustChangePassword}`, and this API has no session probe. Every `/me` endpoint is scoped by the session principal, never by anything the caller supplies.
+`/me/profile` is the **only** way a Student learns their own `studentCode`: the login response carries just `{role, mustChangePassword}`, and the session endpoint omits student codes. Every `/me` endpoint is scoped by the session principal, never by anything the caller supplies.
 
 ### 3.7 Shared envelopes
 
@@ -203,55 +201,19 @@ Both filter directions return the same row shape, which is what lets one screen 
 
 ---
 
-## 4. Four hard constraints
+## 4. Session and data boundaries
 
-These properties of the running backend drive most of the design decisions in §7. Each is verified against source, not assumed.
+### 4.1 Transport
 
-### 4.1 Same-origin or nothing
+Next.js sends requests directly to `BACKEND_ORIGIN` and forwards only the Spring session cookie. The login action copies the new session identifier into an HttpOnly cookie. Browser lookups use same-origin GET handlers under `/lookup`.
 
-Auth is a session cookie, and `SecurityConfig` registers **no CORS configuration**. A browser on `localhost:3001` calling `localhost:8080` cross-origin would have its cookie dropped and its preflight rejected outright.
+### 4.2 Authorization
 
-**Resolution:** `next.config.ts` rewrites `/api/*` and `/logout` to the backend, so every request uses a relative path and stays same-origin from the browser's point of view:
+The protected layout, pages and actions check the current Spring principal using `GET /api/v1/auth/me`. This endpoint remains available during a forced password change. Anonymous users go to `/login`, forced sessions go to `/change-password`, and users lacking a capability see Forbidden. Spring enforces every resource permission independently.
 
-```ts
-async rewrites() {
-  const backend = process.env.BACKEND_ORIGIN ?? 'http://localhost:8080';
-  return [
-    { source: '/api/:path*', destination: `${backend}/api/:path*` },
-    { source: '/logout',     destination: `${backend}/logout` },
-  ];
-}
-```
+### 4.3 Logout
 
-This is why the "add CORS to the backend" alternative was rejected: it would mean editing production security configuration for the sole benefit of a demo. (The previous Vite-based frontend solved the same constraint the same way, with a dev-server proxy.)
-
-### 4.2 `403` is ambiguous
-
-Three completely different conditions all produce a bare `403`:
-
-| Condition | Status | Body |
-| --- | --- | --- |
-| Not logged in | `403` | Spring's default `Http403ForbiddenEntryPoint` — no useful body |
-| Logged in, wrong role | `403` | `Error` envelope |
-| Logged in, `mustChangePassword` still true | `403` | **empty** — `MustChangePasswordFilter` writes a status and returns |
-| Bad username/password at login | `401` | `Error` envelope |
-
-The anonymous case is verified by `SecurityConfigTest`, which asserts `isForbidden()` — not `isUnauthorized()` — for unauthenticated `GET`s. Only a failed *login* is `401`.
-
-The client therefore **cannot ask the server "who am I?"**. There is no session-probe endpoint for staff roles, and a `403` cannot be decoded on its own.
-
-**Resolution — client-side auth state is the source of truth:**
-
-1. `AuthContext` stores `{role, username, mustChangePassword}` from the login response, mirrored into `sessionStorage` so a page refresh survives.
-2. `permissions.ts` mirrors `SecurityConfig`'s per-resource rules as a capability map, so nav items and action buttons are hidden *before* any request is made. A `403` becomes an edge case rather than the normal path.
-3. `RequireAuth` resolves a missing session or a pending password change against local state; a genuine wrong-role `403` renders `Forbidden`, and `ErrorBanner` distinguishes the bodyless gate `403` from an ordinary one.
-4. If the server session expires while `sessionStorage` still holds state, the first `403` surfaces as a permission message. Acceptable for a demo; noted rather than engineered around.
-
-### 4.3 Logout is not part of the API
-
-No `/api/v1/auth/logout` exists. Spring Security's default `POST /logout` should still be registered (and CSRF is disabled, so no token is needed), but the contract does not promise it, and the must-change-password gate would `403` it for a user who has not yet changed their password.
-
-**Resolution:** `logout()` POSTs `/logout`, **ignores any failure**, then clears `AuthContext` + `sessionStorage` and navigates to `/login`. Client state is authoritative; the server-side session is best-effort.
+The logout action calls Spring's `/logout` and clears the browser cookie even when the backend cannot be reached. Recent records are stored per username and cleared on sign-out.
 
 ### 4.4 Related data is never embedded
 
@@ -267,21 +229,21 @@ This is not an omission to work around — it is the point. Each collection carr
 
 The single source for nav rendering and button gating. Mirrors `SecurityConfig.filterChain`.
 
-| Capability | REGISTRAR | LIBRARIAN | COURSE_ADMIN | STUDENT | SYSADMIN |
-| --- | :-: | :-: | :-: | :-: | :-: |
-| `students:read` | ✅ | ✅ | ✅¹ | ✅² | ❌ |
-| `students:write` | ✅ | ❌ | ❌ | ❌ | ❌ |
-| `students:initial-password` | ✅ | ❌ | ❌ | ❌ | ❌ |
-| `books:read` | ❌ | ✅ | ❌ | ✅² | ❌ |
-| `books:write` | ❌ | ✅ | ❌ | ❌ | ❌ |
-| `courses:read` | ✅ | ❌ | ✅ | ✅ | ❌ |
-| `courses:write` | ❌ | ❌ | ✅ | ❌ | ❌ |
-| `enrollments:read` | ✅ | ❌ | ✅ | ❌ | ❌ |
-| `enrollments:write` | ✅ | ❌ | ❌ | ❌ | ❌ |
-| `me:read` | ❌ | ❌ | ❌ | ✅ | ❌ |
-| `staff:manage` | ❌ | ❌ | ❌ | ❌ | ✅ |
-| `sessions:manage` | ❌ | ❌ | ❌ | ❌ | ✅³ |
-| `password:change` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Capability                  | REGISTRAR | LIBRARIAN | COURSE_ADMIN | STUDENT | SYSADMIN |
+| --------------------------- | :-------: | :-------: | :----------: | :-----: | :------: |
+| `students:read`             |    ✅     |    ✅     |     ✅¹      |   ✅²   |    ❌    |
+| `students:write`            |    ✅     |    ❌     |      ❌      |   ❌    |    ❌    |
+| `students:initial-password` |    ✅     |    ❌     |      ❌      |   ❌    |    ❌    |
+| `books:read`                |    ❌     |    ✅     |      ❌      |   ✅²   |    ❌    |
+| `books:write`               |    ❌     |    ✅     |      ❌      |   ❌    |    ❌    |
+| `courses:read`              |    ✅     |    ❌     |      ✅      |   ✅    |    ❌    |
+| `courses:write`             |    ❌     |    ❌     |      ✅      |   ❌    |    ❌    |
+| `enrollments:read`          |    ✅     |    ❌     |      ✅      |   ❌    |    ❌    |
+| `enrollments:write`         |    ✅     |    ❌     |      ❌      |   ❌    |    ❌    |
+| `me:read`                   |    ❌     |    ❌     |      ❌      |   ✅    |    ❌    |
+| `staff:manage`              |    ❌     |    ❌     |      ❌      |   ❌    |    ✅    |
+| `sessions:manage`           |    ❌     |    ❌     |      ❌      |   ❌    |   ✅³    |
+| `password:change`           |    ✅     |    ✅     |      ✅      |   ✅    |    ✅    |
 
 ¹ **Held, but not a destination.** Course Admin needs `students:read` to open a profile from a course roster, and gets no Students nav item. This is the one case where capability and navigation deliberately differ — which is why `NAV_ITEMS` carries an explicit role list rather than deriving visibility from a capability. A capability-driven nav cannot express "reachable, but not somewhere you browse to".
 
@@ -295,21 +257,21 @@ The single source for nav rendering and button gating. Mirrors `SecurityConfig.f
 
 ## 6. Screen map
 
-| Route | Visible to | Behaviour, per role |
-| --- | --- | --- |
-| `/login` | public | `POST /auth/login`, beside a **role board** built from `GET /auth/demo-accounts` and `navItemsFor()`: each role states the work it does and previews its actual sidebar. Absent when demo accounts are disabled, leaving the form alone. UC-21 |
-| `/home` | any | Where every role now lands (`landingRoute` returns it for all five). The role's remit, its sections with a line each, and the records opened this session (`lib/recent.ts`, `sessionStorage`). **Not a metrics dashboard** — this API exposes no aggregates, so there is no honest number to show. |
-| `/account` | any | Who you are signed in as, and links to change password / sign out. |
-| `/change-password` | any (forced) | `POST /auth/password`. The one route the must-change gate allows. UC-22 |
-| `/students` | Registrar, Librarian, Student | **Student:** `GET /me/profile` rendered as a card — no list, no search. **Registrar / Librarian:** search + table + pagination over `GET /students`; Registrar also gets register / edit / delete. UC-1, 2, 3, 13, 16 |
-| `/students/[code]` | Registrar, Librarian, Course Admin | Record card, plus: **Librarian** → books on loan (`GET /books?ownerStudentCode=`); **Registrar / Course Admin** → enrolled courses (`GET /enrollments?studentCode=`), each row linking to the course. Registrar also gets the initial-password reveal. UC-17, 23 |
-| `/books` | Librarian, Student | **Student:** `GET /me/books`. **Librarian:** search + table + add / delete. UC-4, 7, 14, 16 |
-| `/books/[isbn]` | Librarian, Student | Record card; Librarian additionally gets assign (by student code) and release. UC-5, 6, 18 |
-| `/courses` | Registrar, Course Admin, Student | **Student:** `GET /me/courses` — enrolled only. **Registrar:** read-only catalogue. **Course Admin:** catalogue + create / edit / delete. Every variant shows a **Students** column (`enrolledCount`) — a count, never the roster. UC-8, 9, 10, 15, 16 |
-| `/courses/[code]` | Registrar, Course Admin, Student | Record card, including **Students enrolled**; **Registrar / Course Admin** additionally get the roster itself (`GET /enrollments?courseCode=`), each row linking to that student. The count is on everyone's card, the roster only on theirs. UC-19 |
-| `/enrollments` | Registrar, Course Admin | **Registrar:** find a student with `StudentPicker` → their courses → end, or open a course picker and enroll into several at once, with a per-course summary of what succeeded. **Course Admin:** course list → a course → its roster → a student's profile. UC-11, 12, 20, 26 |
-| `/staff-accounts` | SysAdmin | List, create, deactivate / reactivate. UC-24, 25 |
-| `/sessions` | SysAdmin | Who is signed in, newest activity first, and ending one. Not paged — the source is an in-memory snapshot with no stable ordering. The admin's own row is marked and its End button disabled. UC-27, 28 |
+| Route              | Visible to                         | Behaviour, per role                                                                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`           | public                             | `POST /auth/login`, beside a **role board** built from `GET /auth/demo-accounts` and `navItemsFor()`: each role states the work it does and previews its actual sidebar. Absent when demo accounts are disabled, leaving the form alone. UC-21                                                     |
+| `/home`            | any                                | Where every role now lands (`landingRoute` returns it for all five). The role's remit, its sections with a line each, and the records opened this session (`lib/recent.ts`, `sessionStorage`). **Not a metrics dashboard** — this API exposes no aggregates, so there is no honest number to show. |
+| `/account`         | any                                | Who you are signed in as, and links to change password / sign out.                                                                                                                                                                                                                                 |
+| `/change-password` | any (forced)                       | `POST /auth/password`. The one route the must-change gate allows. UC-22                                                                                                                                                                                                                            |
+| `/students`        | Registrar, Librarian, Student      | **Student:** `GET /me/profile` rendered as a card — no list, no search. **Registrar / Librarian:** search + table + pagination over `GET /students`; Registrar also gets register / edit / delete. UC-1, 2, 3, 13, 16                                                                              |
+| `/students/[code]` | Registrar, Librarian, Course Admin | Record card, plus: **Librarian** → books on loan (`GET /books?ownerStudentCode=`); **Registrar / Course Admin** → enrolled courses (`GET /enrollments?studentCode=`), each row linking to the course. Registrar also gets the initial-password reveal. UC-17, 23                                   |
+| `/books`           | Librarian, Student                 | **Student:** `GET /me/books`. **Librarian:** search + table + add / delete. UC-4, 7, 14, 16                                                                                                                                                                                                        |
+| `/books/[isbn]`    | Librarian, Student                 | Record card; Librarian additionally gets assign (by student code) and release. UC-5, 6, 18                                                                                                                                                                                                         |
+| `/courses`         | Registrar, Course Admin, Student   | **Student:** `GET /me/courses` — enrolled only. **Registrar:** read-only catalogue. **Course Admin:** catalogue + create / edit / delete. Every variant shows a **Students** column (`enrolledCount`) — a count, never the roster. UC-8, 9, 10, 15, 16                                             |
+| `/courses/[code]`  | Registrar, Course Admin, Student   | Record card, including **Students enrolled**; **Registrar / Course Admin** additionally get the roster itself (`GET /enrollments?courseCode=`), each row linking to that student. The count is on everyone's card, the roster only on theirs. UC-19                                                |
+| `/enrollments`     | Registrar, Course Admin            | **Registrar:** find a student with `StudentPicker` → their courses → end, or open a course picker and enroll into several at once, with a per-course summary of what succeeded. **Course Admin:** course list → a course → its roster → a student's profile. UC-11, 12, 20, 26                     |
+| `/staff-accounts`  | SysAdmin                           | List, create, deactivate / reactivate. UC-24, 25                                                                                                                                                                                                                                                   |
+| `/sessions`        | SysAdmin                           | Who is signed in, newest activity first, and ending one. Not paged — the source is an in-memory snapshot with no stable ordering. The admin's own row is marked and its End button disabled. UC-27, 28                                                                                             |
 
 **Coverage: all 28 use cases.** `/home` and `/account` carry no use case of their own — they are
 navigation, not behaviour. Several UCs (search + detail, create + update + delete) share one screen, and UC-16 is spread across the Student's three tabs rather than living on a page of its own.
@@ -318,7 +280,7 @@ navigation, not behaviour. Several UCs (search + detail, create + update + delet
 
 Three layouts cover every screen:
 
-**List screen** — search input (debounced 300ms) → `DataTable` → `Pagination`. A "New…" button in the header for roles with write access; row actions gated by capability. Rows are clickable *and* keyboard-activatable, because every drill-down in this app is a row click.
+**List screen** — search input (debounced 300ms) → `DataTable` → `Pagination`. A "New…" button in the header for roles with write access; row actions gated by capability. Rows are clickable _and_ keyboard-activatable, because every drill-down in this app is a row click.
 
 **Detail screen** — a `RecordCard` definition list, plus zero, one, or two related tables chosen by role (§4.4).
 
@@ -354,69 +316,21 @@ The first build had no breakpoints at all. There is one, `md` (768px):
 
 ## 7. Project structure and cross-cutting patterns
 
-```
-apps/frontend/
-├── next.config.ts                 # /api + /logout rewrites → :8080
-├── tsconfig.json  package.json
-└── src/
-    ├── app/
-    │   ├── layout.tsx             # server shell
-    │   ├── providers.tsx          # 'use client': Emotion registry + Chakra + next-themes + AuthProvider
-    │   ├── emotion-registry.tsx    # SSR style registry — see §7.5
-    │   ├── page.tsx               # per-role landing redirect
-    │   ├── login/page.tsx
-    │   ├── change-password/page.tsx  # outside (app) on purpose — see §7.3
-    │   └── (app)/                 # everything behind RequireAuth + AppShell
-    │       ├── layout.tsx
-    │       ├── students/page.tsx        students/[code]/page.tsx
-    │       ├── books/page.tsx           books/[isbn]/page.tsx
-    │       ├── courses/page.tsx         courses/[code]/page.tsx
-    │       ├── enrollments/page.tsx
-    │       └── staff-accounts/page.tsx
-    ├── components/
-    │   ├── AppShell.tsx    DataTable.tsx     Pagination.tsx   PageHeader.tsx
-    │   ├── RecordCard.tsx  SearchInput.tsx   ErrorBanner.tsx  Forbidden.tsx
-    │   ├── FormDialog.tsx  ConfirmDialog.tsx FormField.tsx
-    │   │   StudentFormDialog.tsx  CourseFormDialog.tsx  BookFormDialog.tsx
-    │   ├── ui/      { Button, SurfaceCard, RoleBadge, Tooltip, EmptyState, ThemeToggle }
-    │   └── motion/  { motion-config, FadeIn, Stagger, PageTransition, Reveal } — §7.6
-    ├── lib/api/    { client.ts, endpoints.ts, types.ts }
-    ├── lib/auth/   { AuthContext.tsx, RequireAuth.tsx, permissions.ts }
-    ├── lib/hooks/  { usePagedResource.ts, useResource.ts, useAsyncAction.ts }
-    └── theme/system.ts
-```
+### 7.1 API client
 
-### 7.1 API client — `src/lib/api/client.ts`
+`lib/api/client.ts` is server-only. It disables shared caching and normalizes empty responses and validation errors. `lib/api/lookup.ts` serves interactive searches through narrowly scoped GET handlers.
 
-One wrapper, one error type. Every call goes through it.
+### 7.2 Endpoints and types
 
-Responsibilities kept **in** the client: JSON encode/decode, `204`-empty handling, bodyless-`403` tolerance, `ApiError` normalisation, and `ApiError.fieldError(name)` — the single hook that lets any form render inline validation from `ValidationError.errors[]`.
+`lib/api/endpoints.ts` and `types.ts` define the Spring contract. Actions in `lib/actions` check permissions and return serializable success or failure results. Successful writes revalidate affected routes.
 
-Responsibilities kept **out**: the redirect decision for `403`. That belongs to `RequireAuth` and the page, which know the local auth state (§4.2).
+### 7.3 Auth
 
-### 7.2 Endpoints and types — `src/lib/api/`
-
-`endpoints.ts` has one named function per operation in §3, so no component ever writes a URL string. `types.ts` transcribes the response DTOs. Together they *are* the client-side copy of the contract — when the backend changes, exactly these two files move.
-
-`types.ts` is also where §2.4 is enforced: the types have no `id` field, so a component cannot reach for one.
-
-### 7.3 Auth — `src/lib/auth/`
-
-`AuthContext` exposes `{session, ready, login, logout, clearMustChange, clearSession}`. `ready` matters under the App Router: the first render happens on the server, where `sessionStorage` does not exist, so without it an authenticated user would be bounced to `/login` on every refresh.
-
-The stored session is read in an **effect**, never during render. `sessionStorage` is browser-only, so a read during render makes the client's first committed tree differ from the server's (which always has `ready = false`) and hydration fails outright — React discards the server HTML and re-renders everything. Because `RequireAuth` renders a spinner whenever `!ready`, the pre-hydration frame is exactly the markup the server sent, and the effect costs one frame rather than correctness.
-
-`RequireAuth` applies three rules in order: no session → `/login`; `mustChangePassword` and not on that page → `/change-password`; capability not held → `Forbidden`. Rule 2 is the client-side mirror of `MustChangePasswordFilter` — it exists so the forced-change flow *feels* like a flow rather than a wall of failed requests.
-
-Rule 2 is also why `/change-password` sits **outside** the `(app)` route group, next to `/login`. Inside the group its parent layout would apply a plain `<RequireAuth>` — which, for a session with `mustChangePassword = true`, resolves to "redirect to `/change-password`" and renders a spinner instead of its children. The page would redirect to the route it is already on and never render, leaving an account provisioned by `User.provisionStaff` unable to clear the flag the backend gates every other endpoint on. Outside the group the page's own `<RequireAuth allowDuringPasswordChange>` is the only guard, and a forced user gets the bare centred form rather than a sidebar full of links `MustChangePasswordFilter` would `403`.
+`lib/auth/session.ts` deduplicates principal reads within one render. The standalone change-password page allows forced sessions. The app layout passes the principal's public fields to the shell.
 
 ### 7.4 Hooks
 
-`usePagedResource(fetcher, {enabled})` — owns `{query, page, data, loading, error}`, debounces `query`, resets `page` on a query change, and exposes `refetch()`. `enabled` is what lets `/enrollments` hold its fetch until a student code has actually been submitted.
-
-`useResource(fetcher, deps)` — the single-record equivalent, for detail screens.
-
-`useAsyncAction(fn)` — `{run, pending, error, reset}` for form submits, with `error` narrowed to `ApiError` so a form renders `error.fieldError('email')` under the field and `<ErrorBanner>` above it.
+`useRouteCursor` debounces searches and navigates between result pages. `useAsyncAction` presents pending and error state. Client fetch hooks are reserved for on-demand dialogs.
 
 ### 7.5 Styling
 
@@ -424,7 +338,7 @@ Chakra's default system with a `defineConfig` overlay (`theme/system.ts`) that i
 
 Chakra styles through Emotion, which has no first-class App Router support yet, so `app/emotion-registry.tsx` supplies the registry Next's CSS-in-JS guide prescribes: a cache with `compat = true` (which makes Emotion's server branch cache rules and return `null` instead of emitting a `<style>` element inline), plus `useServerInsertedHTML` to re-emit those rules into `<head>`. Without it every SSR page ships ~50 KB of `<style>` tags inside `<body>` that the client never renders — tags React has to reconcile away on hydration, and which are what a hydration mismatch elsewhere in the tree ends up being reported against. The `data-emotion` attributes it writes are load-bearing: Emotion's browser code looks up `style[data-emotion="css-global <name>"]` to adopt a node instead of duplicating it, and `createCache` scans `style[data-emotion]` to learn which rules are already in the document.
 
-A role `Badge` in the topbar makes "who am I logged in as" readable at a glance — which matters more than it sounds during a role-switching demo. It is deliberately *not* colour-keyed per role any more: five hues is four accents more than §5 of the Zen spec allows, and the label already says "Registrar".
+A role `Badge` in the topbar makes "who am I logged in as" readable at a glance — which matters more than it sounds during a role-switching demo. It is deliberately _not_ colour-keyed per role any more: five hues is four accents more than §5 of the Zen spec allows, and the label already says "Registrar".
 
 ### 7.6 The Zen design system
 
@@ -452,77 +366,66 @@ captions.
 
 Reach for these primitives before composing Chakra directly:
 
-| Primitive | For |
-| --- | --- |
-| `ui/Button.tsx` | Any button. Why no page passes `size="xs"`. |
-| `ui/RowAction.tsx` | A button inside a table row. Quiet until pointed at; `destructive` turns it red on hover, so a roll of twenty students no longer draws twenty red **Delete** buttons. Red lives on the confirm dialog, where something is actually about to be destroyed. |
-| `ui/SurfaceCard.tsx` | The one card — a bounded object only. Not lists. |
-| `ui/EmptyState.tsx` | §13's icon + explanation + action. |
-| `ui/Key.tsx` | A business key. Mono, `tabular-nums`, no chip. |
-| `ui/StatusDot.tsx` | Record state. The only route the accent takes to the screen. |
-| `ui/TableSkeleton.tsx`, `ui/RecordSkeleton.tsx` | Loading. They hold the layout, so navigation stops flashing a centred spinner and snapping. |
-| `ui/toaster.tsx` | `confirmDone('Student registered')` — success only, in the words the control used. Failures stay inline in `ErrorBanner`, next to what caused them. |
+| Primitive                                       | For                                                                                                                                                                                                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui/Button.tsx`                                 | Any button. Why no page passes `size="xs"`.                                                                                                                                                                                                               |
+| `ui/RowAction.tsx`                              | A button inside a table row. Quiet until pointed at; `destructive` turns it red on hover, so a roll of twenty students no longer draws twenty red **Delete** buttons. Red lives on the confirm dialog, where something is actually about to be destroyed. |
+| `ui/SurfaceCard.tsx`                            | The one card — a bounded object only. Not lists.                                                                                                                                                                                                          |
+| `ui/EmptyState.tsx`                             | §13's icon + explanation + action.                                                                                                                                                                                                                        |
+| `ui/Key.tsx`                                    | A business key. Mono, `tabular-nums`, no chip.                                                                                                                                                                                                            |
+| `ui/StatusDot.tsx`                              | Record state. The only route the accent takes to the screen.                                                                                                                                                                                              |
+| `ui/TableSkeleton.tsx`, `ui/RecordSkeleton.tsx` | Loading. They hold the layout, so navigation stops flashing a centred spinner and snapping.                                                                                                                                                               |
+| `ui/toaster.tsx`                                | `confirmDone('Student registered')` — success only, in the words the control used. Failures stay inline in `ErrorBanner`, next to what caused them.                                                                                                       |
 
 ---
 
 ## 8. Error handling
 
-| Status | Meaning here | UI |
-| --- | --- | --- |
-| `400` | Validation, or an unresolvable business key | Inline under each field via `ApiError.fieldError(field)`; `ErrorBanner` for the summary |
-| `401` | Bad credentials (login), wrong current password (change password) | Inline on the form |
-| `403` | Anonymous / wrong role / must-change | Resolved against local state — §4.2 |
-| `404` | Not found, **or** initial password already changed | Detail pages: empty state. Initial-password: the deliberate information-hiding message, worded as "already chosen their own" rather than "not found" |
-| `409` | Duplicate code / ISBN / email / enrollment | `ErrorBanner` with the server's `message` verbatim — it is already user-readable |
-| `5xx` | Unexpected | Generic banner + `console.error` |
+| Status | Meaning here                                                      | UI                                                                                                                                                   |
+| ------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Validation, or an unresolvable business key                       | Inline under each field via `ApiError.fieldError(field)`; `ErrorBanner` for the summary                                                              |
+| `401`  | Bad credentials (login), wrong current password (change password) | Inline on the form                                                                                                                                   |
+| `403`  | Anonymous / wrong role / must-change                              | Resolved against the session endpoint — §4.2                                                                                                         |
+| `404`  | Not found, **or** initial password already changed                | Detail pages: empty state. Initial-password: the deliberate information-hiding message, worded as "already chosen their own" rather than "not found" |
+| `409`  | Duplicate code / ISBN / email / enrollment                        | `ErrorBanner` with the server's `message` verbatim — it is already user-readable                                                                     |
+| `5xx`  | Unexpected                                                        | Generic banner + `console.error`                                                                                                                     |
 
 The `409` row matters for the demo: the backend's conflict messages are specific ("Student code 'S001' is already in use."), so passing `message` straight through is both the least code and the best output.
 
 ---
 
-## 9. Build order
+## 9. Verification commands
 
-| Phase | Work | Est. |
-| --- | --- | --- |
-| 1 | Scaffold Next + TS + Chakra; rewrites; `client.ts` + `endpoints.ts` + `types.ts`; `AuthContext` + `RequireAuth` + `permissions.ts`; login + change-password; `AppShell` with role-filtered nav | 3h |
-| 2 | `DataTable`, `Pagination`, `RecordCard`, `FormDialog`, `ConfirmDialog`, `FormField`, `ErrorBanner`; the three hooks; theme | 2h |
-| 3 | Students (both shapes, detail with role-branching related tables) + Books | 3h |
-| 4 | Courses (both shapes, detail with roster) + Enrollments (both shapes) | 3h |
-| 5 | Staff accounts; demo-account chips; typecheck + build pass | 2h |
-
-**~13 hours.** Phases 1–2 are the load-bearing ones; 3–5 are repetitions of the same two patterns.
-
-**Order rationale:** Phase 1 ends with a runnable app that can log in and switch roles — the riskiest integration (the cookie through the rewrite proxy) is proven first, before any screen is built on top of it.
-
----
+Run `task verify`. Against a running demo instance, run `npm run test:e2e` and `npm run demo:record` from `apps/frontend`.
 
 ## 10. Demo script
 
 The run-through that exercises all 5 roles and ties the modules into one story.
 
 **Start:**
+
 ```bash
 task setup
 task dev
 ```
 
-| # | Role | Action | Demonstrates |
-| --- | --- | --- | --- |
-| 1 | — | Open `/login`; the seeded accounts are listed live from `GET /auth/demo-accounts` | PM-017 |
-| 2 | `demo.registrar` | Register a student — the one-time `initialPassword` is shown; re-read it from the detail page | UC-1, UC-23 |
-| 3 | `demo.courseadmin` | Create course `CS101` | UC-8 |
-| 4 | `demo.registrar` | Enrollments tab → type the **student code** → **Enroll in a course** → tick `CS101` and a second course → submit once. Note there is no id to look up anywhere, and no Books item in the nav | UC-26, §2.4 |
-| 4a | `demo.registrar` | Submit the same picker again with `CS101` still ticked plus a new course: the new one enrolls, `CS101` comes back "already enrolled", and the summary says *1 of 2 enrolled* | UC-26 partial success |
-| 4b | `demo.registrar` | Courses tab → the **Students** column now reads `1` for `CS101` | `enrolledCount` |
-| 5 | `demo.librarian` | Add a book, assign it by student code; then Students → that student → **their books on loan**. Note: no Courses, no Enrollments in the nav | UC-4, UC-5, UC-17 |
-| 6 | `demo.courseadmin` | Enrollments → `CS101` → **the roster** → click the student → their profile. Note there is no Students nav item — the roster is the only way in | UC-19, UC-17, §5 ¹ |
-| 7 | **the new student** | Log in (username = their email) → **forced** to `/change-password` → then: Students shows *their own record directly*, Courses shows only `CS101`, Books shows the assigned book, and there is no Enrollments tab at all | UC-21, UC-22, UC-16 |
-| 8 | `demo.sysadmin` | Create a staff account (initial password shown once), then deactivate it | UC-24, UC-25 |
-| 9 | `demo.sysadmin` | Note the nav shows Staff Accounts, Active Sessions and Change Password — a domain read still returns `403` | RBAC allow-list |
-| 10 | `demo.sysadmin` | Active Sessions → the student from step 7 is listed, alongside the admin's own row (marked, End disabled). End the student's session | UC-27, UC-28 |
-| 11 | **the student**, in their own browser | Click anything: the request is refused and they land back on `/login`. Sign in again — it works, because a session was ended, not an account disabled | UC-28, Identity.7 vs Identity.8 |
+| #   | Role                                  | Action                                                                                                                                                                                                                   | Demonstrates                    |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| 1   | —                                     | Open `/login`; the seeded accounts are listed live from `GET /auth/demo-accounts`                                                                                                                                        | PM-017                          |
+| 2   | `demo.registrar`                      | Register a student — the one-time `initialPassword` is shown; re-read it from the detail page                                                                                                                            | UC-1, UC-23                     |
+| 3   | `demo.courseadmin`                    | Create course `CS101`                                                                                                                                                                                                    | UC-8                            |
+| 4   | `demo.registrar`                      | Enrollments tab → type the **student code** → **Enroll in a course** → tick `CS101` and a second course → submit once. Note there is no id to look up anywhere, and no Books item in the nav                             | UC-26, §2.4                     |
+| 4a  | `demo.registrar`                      | Submit the same picker again with `CS101` still ticked plus a new course: the new one enrolls, `CS101` comes back "already enrolled", and the summary says _1 of 2 enrolled_                                             | UC-26 partial success           |
+| 4b  | `demo.registrar`                      | Courses tab → the **Students** column now reads `1` for `CS101`                                                                                                                                                          | `enrolledCount`                 |
+| 5   | `demo.librarian`                      | Add a book, assign it by student code; then Students → that student → **their books on loan**. Note: no Courses, no Enrollments in the nav                                                                               | UC-4, UC-5, UC-17               |
+| 6   | `demo.courseadmin`                    | Enrollments → `CS101` → **the roster** → click the student → their profile. Note there is no Students nav item — the roster is the only way in                                                                           | UC-19, UC-17, §5 ¹              |
+| 7   | **the new student**                   | Log in (username = their email) → **forced** to `/change-password` → then: Students shows _their own record directly_, Courses shows only `CS101`, Books shows the assigned book, and there is no Enrollments tab at all | UC-21, UC-22, UC-16             |
+| 8   | `demo.sysadmin`                       | Create a staff account (initial password shown once), then deactivate it                                                                                                                                                 | UC-24, UC-25                    |
+| 9   | `demo.sysadmin`                       | Note the nav shows Staff Accounts, Active Sessions and Change Password — a domain read still returns `403`                                                                                                               | RBAC allow-list                 |
+| 10  | `demo.sysadmin`                       | Active Sessions → the student from step 7 is listed, alongside the admin's own row (marked, End disabled). End the student's session                                                                                     | UC-27, UC-28                    |
+| 11  | **the student**, in their own browser | Click anything: the request is refused and they land back on `/login`. Sign in again — it works, because a session was ended, not an account disabled                                                                    | UC-28, Identity.7 vs Identity.8 |
 
-Steps 2→7 are the narrative spine: a student created by one role, given a course by a second and a book by a third, then logging in as themselves and seeing exactly their own half of each. Steps 4–6 are the per-resource RBAC in action; step 7 is both the must-change-password gate and the Student's narrowed surface. Steps 10–11 need two browsers (or one plus a private window) — the point of the pair is that ending a session is visibly *not* the same as disabling an account.
+Steps 2→7 are the narrative spine: a student created by one role, given a course by a second and a book by a third, then logging in as themselves and seeing exactly their own half of each. Steps 4–6 are the per-resource RBAC in action; step 7 is both the must-change-password gate and the Student's narrowed surface. Steps 10–11 need two browsers (or one plus a private window) — the point of the pair is that ending a session is visibly _not_ the same as disabling an account.
 
 **Reset between runs:** `task infra:reset`. Demo-account seeding is idempotent, so a restart never resets a password changed during a demo.
 
@@ -533,7 +436,7 @@ Steps 2→7 are the narrative spine: a student created by one role, given a cour
 Run against a live stack after implementation:
 
 - [ ] `npm run typecheck` and `npm run build` both pass.
-- [ ] Login sets `JSESSIONID` through the rewrite — DevTools → Application → Cookies shows it on `localhost:3001`.
+- [ ] Login sets `JSESSIONID` through the login action — DevTools → Application → Cookies shows it on `localhost:3001`.
 - [ ] A hard refresh on any deep route keeps the session, with no flash of the login screen.
 - [ ] A newly registered student is blocked on **every** route until the password is changed, and released immediately after — no re-login.
 - [ ] The same holds for a staff account a SysAdmin just created: signing in lands on the bare `/change-password` form (not a spinner), and submitting it releases the session.
@@ -564,6 +467,6 @@ Run against a live stack after implementation:
 - [BA-docs/use-cases.md](../BA-docs/use-cases.md) — the 25 UCs each screen covers
 - [BA-docs/user-stories.md](../BA-docs/user-stories.md) — acceptance criteria
 - [SA-docs/api-specification.md](../SA-docs/api-specification.md) — the contract; §3 above is the as-built version
-- [SA-docs/02-component-diagram.md](../SA-docs/02-component-diagram.md) §4 — what each per-resource read grant is *for*
+- [SA-docs/02-component-diagram.md](../SA-docs/02-component-diagram.md) §4 — what each per-resource read grant is _for_
 - [SA-docs/04-authentication-authorization.md](../SA-docs/04-authentication-authorization.md) §6.1 — the read matrix §5 above mirrors
 - `apps/backend/src/main/java/org/phuchoang/management/shared/security/SecurityConfig.java` — the authoritative RBAC rules
