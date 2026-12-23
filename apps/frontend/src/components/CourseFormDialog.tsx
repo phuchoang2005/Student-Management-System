@@ -6,7 +6,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import ErrorBanner from './ErrorBanner';
 import FormDialog from './FormDialog';
 import FormField, { TextareaField } from './FormField';
-import { courses } from '@/lib/api/endpoints';
+import { courses as lookup } from '@/lib/api/lookup';
+import * as courses from '@/lib/actions/courses';
 import type { CourseDetail, CourseSummary } from '@/lib/api/types';
 import useAsyncAction from '@/lib/hooks/useAsyncAction';
 import useResource from '@/lib/hooks/useResource';
@@ -16,7 +17,7 @@ import { confirmDone } from '@/components/ui/toaster';
  * Create / edit a course. `courseCode` is immutable — the PUT body does not accept it — so it is
  * disabled when editing rather than silently ignored.
  *
- * Editing re-fetches through `courses.get` for the same reason `StudentFormDialog` does: the caller
+ * Editing re-fetches through `lookup.get` for the same reason `StudentFormDialog` does: the caller
  * holds only the `CourseSummary` behind its list row, which carries no `description`. Seeding the
  * field from the summary opened every edit with it blank and the PUT then wrote that blank back —
  * quieter than the student bug, since nothing here is `required`, and worse, because it destroyed
@@ -36,7 +37,7 @@ export default function CourseFormDialog({
   const editing = !!course;
 
   const detail = useResource<CourseDetail>(
-    () => courses.get(course!.courseCode),
+    () => lookup.get(course!.courseCode),
     [course?.courseCode],
     { enabled: open && editing },
   );

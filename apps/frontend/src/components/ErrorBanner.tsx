@@ -3,7 +3,7 @@
 import { Alert } from '@chakra-ui/react';
 
 import Reveal from '@/components/motion/Reveal';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/errors';
 
 /**
  * The single place a failed request becomes readable text.
@@ -20,13 +20,9 @@ export default function ErrorBanner({ error, title }: { error: unknown; title?: 
   let message = '';
   if (error instanceof ApiError) {
     if (error.status === 401) {
-      // Outside the login form a 401 is always a dead session -- expired, or ended by an
-      // administrator. The redirect to /login is already under way by the time this renders.
       message = error.message || 'Your session has ended. Please sign in again.';
     } else if (error.status === 403) {
-      message = error.isBodyless
-        ? 'You must change your password before using this part of the app.'
-        : "You don't have permission for this action.";
+      message = "You don't have permission for this action.";
     } else if (error.status === 0) {
       message = error.message || 'The server could not be reached.';
     } else {

@@ -1,13 +1,13 @@
 'use client';
 
-import { Box, Dialog, HStack, Icon, Input, Portal, Spinner, Stack, Text } from '@chakra-ui/react';
+import { Dialog, HStack, Icon, Input, Portal, Spinner, Stack, Text } from '@chakra-ui/react';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import Key from '@/components/ui/Key';
-import { books, courses, students } from '@/lib/api/endpoints';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { books, courses, students } from '@/lib/api/lookup';
+import type { Role } from '@/lib/api/types';
 import { can, navItemsFor } from '@/lib/auth/permissions';
 
 const DEBOUNCE_MS = 250;
@@ -36,13 +36,14 @@ interface Entry {
  * The server would refuse anyway; not asking is what keeps the two consistent.
  */
 export default function CommandPalette({
+  role,
   open,
   onOpenChange,
 }: {
+  role: Role;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { session } = useAuth();
   const router = useRouter();
 
   const [query, setQuery] = useState('');
@@ -62,8 +63,6 @@ export default function CommandPalette({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onOpenChange]);
-
-  const role = session?.role;
 
   const sections: Entry[] = (role ? navItemsFor(role) : []).map((item) => ({
     href: item.href,
@@ -177,8 +176,6 @@ export default function CommandPalette({
       go(entries[active]);
     }
   };
-
-  if (!session) return null;
 
   return (
     <Dialog.Root

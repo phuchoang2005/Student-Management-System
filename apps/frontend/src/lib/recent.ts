@@ -2,20 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-/**
- * The records this person opened recently, kept for the length of the session.
- *
- * Everything in this system is addressed by a business key, and the keys are not memorable —
- * `BS7-14-ir7pui` is a perfectly good identifier and a terrible thing to hold in your head between
- * two screens. Staff work by returning to the same handful of records repeatedly, and until now the
- * only way back to one was to search for it again.
- *
- * Kept in `sessionStorage`, beside the session itself (`lib/auth/AuthContext`), for two reasons:
- * it dies with the session, so a shared machine does not leak one user's worklist to the next; and
- * it never travels to the server, so it cannot become a second, unauthorised index of who looked at
- * whom.
- */
-const KEY = 'management.recent';
+const key = (username: string) => 'management.recent.' + username;
 const LIMIT = 6;
 
 export interface RecentRecord {
@@ -27,10 +14,10 @@ export interface RecentRecord {
   kind: 'student' | 'course' | 'book';
 }
 
-function read(): RecentRecord[] {
+function read(username: string): RecentRecord[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.sessionStorage.getItem(KEY);
+    const raw = window.sessionStorage.getItem(key(username));
     return raw ? (JSON.parse(raw) as RecentRecord[]) : [];
   } catch {
     // A malformed or unavailable store is not worth an error path: this is a convenience.
@@ -41,39 +28,36 @@ function read(): RecentRecord[] {
 /** Notifies hooks in this tab; `storage` only fires in *other* tabs, so it cannot do this job. */
 const CHANGED = 'management.recent.changed';
 
-export function remember(record: RecentRecord) {
+export function remember(username: string, record: RecentRecord) {
   if (typeof window === 'undefined') return;
-  const next = [record, ...read().filter((r) => r.href !== record.href)].slice(0, LIMIT);
+  const next = [record, ...read(username).filter((r) => r.href !== record.href)].slice(0, LIMIT);
   try {
-    window.sessionStorage.setItem(KEY, JSON.stringify(next));
+    window.sessionStorage.setItem(key(username), JSON.stringify(next));
     window.dispatchEvent(new Event(CHANGED));
   } catch {
     /* Storage full or blocked — the feature simply does nothing. */
   }
 }
 
-export function clearRecent() {
+export function clearRecent(username: string) {
   if (typeof window === 'undefined') return;
-  window.sessionStorage.removeItem(KEY);
+  try {
+    window.sessionStorage.removeItem(key(username));
+  } catch {
+    /* Storage disabled. */
+  }
   window.dispatchEvent(new Event(CHANGED));
 }
 
-/**
- * Read the list reactively.
- *
- * Starts empty and fills in an effect rather than reading during render — the same rule
- * `AuthContext` follows, and for the same reason: the server has no `sessionStorage`, so reading it
- * while rendering produces markup the client immediately contradicts.
- */
-export function useRecentRecords(): RecentRecord[] {
+export function useRecentRecords(username: string): RecentRecord[] {
   const [records, setRecords] = useState<RecentRecord[]>([]);
 
   useEffect(() => {
-    const sync = () => setRecords(read());
+    const sync = () => setRecords(read(username));
     sync();
     window.addEventListener(CHANGED, sync);
     return () => window.removeEventListener(CHANGED, sync);
-  }, []);
+  }, [username]);
 
   return records;
 }

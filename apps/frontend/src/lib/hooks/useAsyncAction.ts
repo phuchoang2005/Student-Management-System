@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
-import { ApiError } from '@/lib/api/client';
+import { ApiError, restore, type Result as ActionResult } from '@/lib/api/errors';
 
 /**
  * Submit state for a form: `{run, pending, error, reset}`.
@@ -19,7 +19,7 @@ export interface AsyncAction<Args extends unknown[], Result> {
 }
 
 export function useAsyncAction<Args extends unknown[], Result>(
-  fn: (...args: Args) => Promise<Result>,
+  fn: (...args: Args) => Promise<ActionResult<Result>>,
 ): AsyncAction<Args, Result> {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -29,7 +29,12 @@ export function useAsyncAction<Args extends unknown[], Result>(
       setPending(true);
       setError(null);
       try {
-        return await fn(...args);
+        const result = await fn(...args);
+        if (result.error) {
+          setError(restore(result.error));
+          return undefined;
+        }
+        return result.data;
       } catch (err) {
         setError(
           err instanceof ApiError ? err : new ApiError(0, { message: (err as Error).message }),

@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import ErrorBanner from './ErrorBanner';
 import FormDialog from './FormDialog';
 import FormField from './FormField';
-import { books } from '@/lib/api/endpoints';
+import * as books from '@/lib/actions/books';
 import useAsyncAction from '@/lib/hooks/useAsyncAction';
 import { confirmDone } from '@/components/ui/toaster';
 import StudentPicker from '@/components/StudentPicker';

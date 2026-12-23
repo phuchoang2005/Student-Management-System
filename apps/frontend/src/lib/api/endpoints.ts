@@ -1,13 +1,14 @@
 /**
- * The client-side copy of the API contract: one named function per operation, so no component ever
+ * The server-side copy of the API contract: one named function per operation, so no component ever
  * writes a URL string. When the backend contract changes, exactly this file moves.
  *
  * Derived from the shipped controllers, not from the hand-authored api-specification.md.
  *
  * Every student is addressed by `studentCode`, every book by `isbn`, every course by `courseCode`.
- * No function here takes a numeric id, because no endpoint accepts one any more.
+ * Only staff-account status uses a numeric id.
  */
 import request from './client';
+import { ApiError } from './errors';
 import type {
   ActiveSession,
   BatchEnrollmentResponse,
@@ -22,6 +23,7 @@ import type {
   DemoAccount,
   Enrollment,
   InitialPassword,
+  Session,
   LoginResponse,
   MeBook,
   MeCourse,
@@ -37,9 +39,15 @@ import type {
   StudentWriteRequest,
 } from './types';
 
-const enc = encodeURIComponent;
+function enc(key: string) {
+  if (typeof key !== 'string' || !key.trim() || key === '.' || key === '..' || /[\\/]/.test(key)) {
+    throw new ApiError(400, { message: 'Invalid record key.' });
+  }
+  return encodeURIComponent(key);
+}
 
 export const auth = {
+  current: () => request<Session>('GET', '/api/v1/auth/me'),
   login: (username: string, password: string) =>
     request<LoginResponse>('POST', '/api/v1/auth/login', { body: { username, password } }),
 
@@ -135,7 +143,7 @@ export const enrollments = {
 
 /**
  * A Student's own three views. `profile` is the only way a Student learns their own `studentCode`:
- * the login response carries just `{role, mustChangePassword}` and this API has no session probe.
+ * the login response carries just `{role, mustChangePassword}` without a student code.
  */
 export const me = {
   profile: () => request<MeProfile>('GET', '/api/v1/me/profile'),
@@ -173,9 +181,4 @@ export const sessions = {
   revoke: (handle: string) => request<null>('DELETE', `/api/v1/sessions/${enc(handle)}`),
 };
 
-/**
- * Not part of the documented API. Spring Security's default `POST /logout` should still be
- * registered, but nothing promises it, and the must-change-password gate 403s it for a user who
- * hasn't changed their password yet. Failure is ignored by design — see `AuthContext.logout`.
- */
 export const logoutEndpoint = () => request<null>('POST', '/logout');

@@ -1,9 +1,20 @@
 'use client';
 
-import { Box, Drawer, Flex, HStack, Icon, Kbd, Portal, Separator, Stack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Drawer,
+  Flex,
+  HStack,
+  Icon,
+  Kbd,
+  Portal,
+  Separator,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import { KeyRound, LogOut, Menu, Search, UserRound } from 'lucide-react';
 import NextLink from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import CommandPalette from '@/components/CommandPalette';
@@ -12,7 +23,9 @@ import Button from '@/components/ui/Button';
 import RoleBadge from '@/components/ui/RoleBadge';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import type { Role } from '@/lib/api/types';
-import { useAuth } from '@/lib/auth/AuthContext';
+import type { Session } from '@/lib/api/types';
+import { logout } from '@/lib/actions/auth';
+import { clearRecent } from '@/lib/recent';
 import { CHANGE_PASSWORD_HREF, navItemsFor } from '@/lib/auth/permissions';
 
 const RAIL_WIDTH = '15rem';
@@ -40,10 +53,15 @@ const RAIL_WIDTH = '15rem';
  * **It responds.** Below `md` the rail becomes a drawer. There were no breakpoints in this app at
  * all before, and a fixed 15rem rail beside a horizontally-scrolling table is not usable on a phone.
  */
-export default function AppShell({ children }: { children: React.ReactNode }) {
-  const { session, logout } = useAuth();
+export default function AppShell({
+  children,
+  session,
+}: {
+  session: Session;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const router = useRouter();
+
   const [navOpen, setNavOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
 
@@ -51,16 +69,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => setNavOpen(false), [pathname]);
 
   const handleLogout = async () => {
+    clearRecent(session.username);
     await logout();
-    router.replace('/login');
   };
 
   const rail = (
     <RailContent
       onFind={() => setFindOpen(true)}
       pathname={pathname}
-      role={session?.role}
-      username={session?.username}
+      role={session.role}
+      username={session.username}
       onLogout={handleLogout}
     />
   );
@@ -99,7 +117,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <ThemeToggle />
       </Flex>
 
-      <CommandPalette open={findOpen} onOpenChange={setFindOpen} />
+      <CommandPalette role={session.role} open={findOpen} onOpenChange={setFindOpen} />
 
       <Drawer.Root open={navOpen} onOpenChange={(e) => setNavOpen(e.open)} placement="start">
         <Portal>

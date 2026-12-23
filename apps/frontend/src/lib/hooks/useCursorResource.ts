@@ -4,16 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CursorPage } from '@/lib/api/types';
 
-/**
- * Search + cursor-stack state for any `CursorPage` endpoint (PM-045). Drives the students, courses,
- * books, and enrollments list screens — the one list screen still on `Page`/`PageResponse` is
- * staff-accounts, which keeps using {@link usePagedResource}.
- *
- * Owns `{query, data, loading, error}`, debounces `query`, resets to the first page on a query
- * change, and exposes `refetch()` for after a write. Backward navigation is a client-held stack of
- * previously-seen cursors (push on Next, pop on Prev) — standard practice for cursor pagination,
- * since a cursor alone has no notion of "the page before this one".
- */
+/** Local search and cursor history for the course picker inside the enrollment dialog. */
 export interface CursorResource<T> {
   query: string;
   setQuery: (value: string) => void;
@@ -36,11 +27,7 @@ export function useCursorResource<T>(
   }: {
     enabled?: boolean;
     debounceMs?: number;
-    /**
-     * Values the fetcher closes over that aren't `query` or the cursor. Same rationale as
-     * `usePagedResource`'s `deps` — required whenever the fetcher is parameterised by something the
-     * hook doesn't own (the student code on `/enrollments`, the selected course's roster).
-     */
+
     deps?: unknown[];
   } = {},
 ): CursorResource<T> {

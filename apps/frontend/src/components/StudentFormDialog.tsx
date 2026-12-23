@@ -7,7 +7,8 @@ import FadeIn from './motion/FadeIn';
 import ErrorBanner from './ErrorBanner';
 import FormDialog from './FormDialog';
 import FormField from './FormField';
-import { students } from '@/lib/api/endpoints';
+import { students as lookup } from '@/lib/api/lookup';
+import * as students from '@/lib/actions/students';
 import type { StudentDetail, StudentRegistration, StudentSummary } from '@/lib/api/types';
 import useAsyncAction from '@/lib/hooks/useAsyncAction';
 import useResource from '@/lib/hooks/useResource';
@@ -22,7 +23,7 @@ import { confirmDone } from '@/components/ui/toaster';
  * returned in this response and nowhere else afterwards, recoverable only through UC-23 and only
  * until the student changes it.
  *
- * Editing re-fetches the student through `students.get`, because the caller only holds the
+ * Editing re-fetches the student through `lookup.get`, because the caller only holds the
  * `StudentSummary` its list row was built from and that shape carries no `dateOfBirth`. Seeding the
  * field from the summary left it empty on every edit, and since it is `required` the browser's own
  * constraint check rejected the form before React saw it — `onSubmit` never fired and the Save
@@ -43,7 +44,7 @@ export default function StudentFormDialog({
   const editing = !!student;
 
   const detail = useResource<StudentDetail>(
-    () => students.get(student!.studentCode),
+    () => lookup.get(student!.studentCode),
     [student?.studentCode],
     { enabled: open && editing },
   );
@@ -117,27 +118,27 @@ export default function StudentFormDialog({
         }}
       >
         <FadeIn>
-        <Alert.Root status="success" mb="4">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>Shown once</Alert.Title>
-            <Alert.Description>
-              Give these to the student now. The password is recoverable afterwards only from their
-              detail page, and only until they change it.
-            </Alert.Description>
-          </Alert.Content>
-        </Alert.Root>
-        <Stack gap="2">
-          <Text fontSize="sm">
-            Student code: <Key>{registered.studentCode}</Key>
-          </Text>
-          <Text fontSize="sm">
-            Username: <Code>{registered.username}</Code>
-          </Text>
-          <Text fontSize="sm">
-            Initial password: <Code>{registered.initialPassword}</Code>
-          </Text>
-        </Stack>
+          <Alert.Root status="success" mb="4">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>Shown once</Alert.Title>
+              <Alert.Description>
+                Give these to the student now. The password is recoverable afterwards only from
+                their detail page, and only until they change it.
+              </Alert.Description>
+            </Alert.Content>
+          </Alert.Root>
+          <Stack gap="2">
+            <Text fontSize="sm">
+              Student code: <Key>{registered.studentCode}</Key>
+            </Text>
+            <Text fontSize="sm">
+              Username: <Code>{registered.username}</Code>
+            </Text>
+            <Text fontSize="sm">
+              Initial password: <Code>{registered.initialPassword}</Code>
+            </Text>
+          </Stack>
         </FadeIn>
       </FormDialog>
     );

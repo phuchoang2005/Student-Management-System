@@ -1,41 +1,17 @@
-'use client';
-
 import { Box, Stack, Text } from '@chakra-ui/react';
-import { KeyRound, LogOut } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import NextLink from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import PageHeader from '@/components/PageHeader';
 import RecordCard from '@/components/RecordCard';
 import Button from '@/components/ui/Button';
 import RoleBadge from '@/components/ui/RoleBadge';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { requireSession } from '@/lib/auth/session';
+import SignOut from './SignOut';
 import { CHANGE_PASSWORD_HREF, ROLE_LABELS } from '@/lib/auth/permissions';
 
-/**
- * The signed-in person, and the two things they can do about it.
- *
- * A small page, and a deliberate one: "who am I signed in as" was previously answerable only by
- * reading the topbar, and the two account actions were loose in the sidebar between domain
- * sections. Giving them a destination means the shell's account block can stay a short list of
- * links rather than growing into a menu.
- *
- * `/change-password` is **linked**, not absorbed. It lives outside the `(app)` route group on
- * purpose: `MustChangePasswordFilter` forces a user there before anything else works, and
- * `RequireAuth` — which wraps this group — would redirect them straight back out again, so a user
- * holding a generated password would bounce forever. That placement is load-bearing; do not move it.
- */
-export default function AccountPage() {
-  const { session, logout } = useAuth();
-  const router = useRouter();
-
-  if (!session) return null;
-
-  const signOut = async () => {
-    await logout();
-    router.replace('/login');
-  };
-
+export default async function AccountPage() {
+  const session = await requireSession();
   return (
     <Box maxW="42rem">
       <PageHeader title="Account" description="The account you are signed in with." />
@@ -55,15 +31,12 @@ export default function AccountPage() {
             Change password
           </NextLink>
         </Button>
-        <Button tone="neutral" variant="outline" onClick={signOut}>
-          <LogOut strokeWidth={1.5} />
-          Sign out
-        </Button>
+        <SignOut username={session.username} />
       </Stack>
 
       <Text textStyle="meta" color="fg.muted" mt="6" maxW="60ch">
-        Signing out ends this session everywhere it is in use. A System Administrator can also end it
-        for you, which is not the same as disabling the account.
+        Signing out ends this session everywhere it is in use. A System Administrator can also end
+        it for you, which is not the same as disabling the account.
       </Text>
     </Box>
   );

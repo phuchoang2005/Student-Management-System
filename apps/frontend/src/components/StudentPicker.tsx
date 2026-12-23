@@ -5,7 +5,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import Key from '@/components/ui/Key';
-import { students } from '@/lib/api/endpoints';
+import { students } from '@/lib/api/lookup';
 import type { StudentSummary } from '@/lib/api/types';
 
 /** Matches the debounce the list screens already use, so search feels the same everywhere. */
@@ -137,7 +137,9 @@ export default function StudentPicker({
       <Box position="relative" w="full">
         <InputGroup
           startElement={<Search size={16} strokeWidth={1.5} aria-hidden />}
-          endElement={loading ? <Spinner size="xs" borderWidth="1.5px" color="fg.subtle" /> : undefined}
+          endElement={
+            loading ? <Spinner size="xs" borderWidth="1.5px" color="fg.subtle" /> : undefined
+          }
         >
           <Input
             role="combobox"
